@@ -4,7 +4,19 @@
   const data = globalThis.RecallMatrixKnowledge;
   const scheduler = globalThis.RecallScheduler;
   const storage = globalThis.RecallStorage;
-  if (!data || !scheduler || !storage) throw new Error("Recall Matrixの初期化に必要なファイルを読み込めませんでした。");
+  const positivePhrases = globalThis.RecallPositivePhrases;
+  if (!data || !scheduler || !storage || !positivePhrases) throw new Error("Recall Matrixの初期化に必要なファイルを読み込めませんでした。");
+
+  const chosenPhrase = positivePhrases[Math.floor(Math.random() * positivePhrases.length)];
+  const RELAX_DEFAULTS = {
+    word: "#51e681",
+    accent: "#a9cdb5",
+    background: "#030a06",
+    card: "#07190e",
+    speed: 1,
+    font: 100,
+  };
+  const STUDY_FONT_DEFAULT = 100;
 
   const CATEGORY_LABELS = {
     ai: "AI・G検定",
@@ -53,6 +65,46 @@
   let relaxAnimationId = null;
   let relaxResizeObserver = null;
   let relaxCards = [];
+  let relaxSpeedMultiplier = RELAX_DEFAULTS.speed;
+
+  $("#homeTitle").textContent = chosenPhrase;
+  $("#relaxPhrase").textContent = chosenPhrase;
+
+  function getRelaxSettings() {
+    return { ...RELAX_DEFAULTS, ...(appState.settings.relax || {}) };
+  }
+
+  function applyRelaxSettings(settings = getRelaxSettings()) {
+    const shell = $("#matrixShell");
+    shell.style.setProperty("--relax-word", settings.word);
+    shell.style.setProperty("--relax-accent", settings.accent);
+    shell.style.setProperty("--relax-bg", settings.background);
+    shell.style.setProperty("--relax-card", settings.card);
+    shell.style.setProperty("--relax-font-scale", String(Number(settings.font) / 100));
+    relaxSpeedMultiplier = Number(settings.speed) || RELAX_DEFAULTS.speed;
+
+    $("#relaxWordColor").value = settings.word;
+    $("#relaxAccentColor").value = settings.accent;
+    $("#relaxBackgroundColor").value = settings.background;
+    $("#relaxCardColor").value = settings.card;
+    $("#relaxSpeedControl").value = String(settings.speed);
+    $("#relaxSpeedValue").textContent = `${Number(settings.speed).toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}倍`;
+    $("#relaxFontControl").value = String(settings.font);
+    $("#relaxFontValue").textContent = `${settings.font}%`;
+  }
+
+  function updateRelaxSetting(name, value) {
+    appState.settings.relax = { ...getRelaxSettings(), [name]: value };
+    storage.save(appState);
+    applyRelaxSettings();
+  }
+
+  function applyStudyFontSetting(value = appState.settings.studyFont || STUDY_FONT_DEFAULT) {
+    const font = Math.min(150, Math.max(25, Number(value) || STUDY_FONT_DEFAULT));
+    $("#studyView").style.setProperty("--study-term-font-size", `${4.7 * font / 100}rem`);
+    $("#studyFontControl").value = String(font);
+    $("#studyFontValue").textContent = `${font}%`;
+  }
 
   function showToast(message) {
     clearTimeout(toastTimer);
@@ -240,11 +292,13 @@
 
   function getRelaxLayout(stage) {
     const width = stage.clientWidth;
-    const laneCount = width < 540 ? 1 : width < 900 ? 2 : 3;
-    const gap = width < 540 ? 10 : 16;
+    const gap = width < 640 ? 10 : 16;
+    const laneCount = width < 640 ? 1 : Math.max(2, Math.floor((width + gap) / (270 + gap)));
     const cardWidth = Math.min(310, (width - gap * (laneCount + 1)) / laneCount);
+    const occupiedWidth = cardWidth * laneCount + gap * (laneCount - 1);
+    const startX = Math.max(gap, (width - occupiedWidth) / 2);
     const positions = Array.from({ length: laneCount }, (_, lane) =>
-      gap + lane * (cardWidth + gap),
+      startX + lane * (cardWidth + gap),
     );
     return { width, height: stage.clientHeight, laneCount, gap, cardWidth, positions };
   }
@@ -270,32 +324,39 @@
     return true;
   }
 
-  function findDropPosition(card, desiredLane, desiredY, layout) {
-    const lanes = Array.from({ length: layout.laneCount }, (_, lane) => lane)
-      .sort((a, b) => Math.abs(a - desiredLane) - Math.abs(b - desiredLane));
+  function clampDropY(card, desiredY, layout) {
     const minY = -Math.max(0, card.height - 28);
     const maxY = Math.max(minY, layout.height - card.height);
-    const clampedY = Math.min(maxY, Math.max(minY, desiredY));
+    return Math.min(maxY, Math.max(minY, desiredY));
+  }
 
-    for (const lane of lanes) {
-      const others = relaxCards.filter((other) => other !== card && other.lane === lane);
-      const candidates = [
-        clampedY,
-        ...others.flatMap((other) => [
-          other.y - card.height - 24,
-          other.y + other.height + 24,
-        ]),
-      ]
-        .map((y) => Math.min(maxY, Math.max(minY, y)))
-        .sort((a, b) => Math.abs(a - clampedY) - Math.abs(b - clampedY));
-      const y = candidates.find((candidate) => laneIsClear(lane, candidate, card.height, card, 18));
-      if (y !== undefined) return { lane, y };
+  function pushChainBelow(source, time) {
+    const gap = 22;
+    let frontier = source.y + source.height + gap;
+    const cardsBelow = relaxCards
+      .filter((other) =>
+        other !== source &&
+        other.lane === source.lane &&
+        other.y + other.height > source.y,
+      )
+      .sort((a, b) => a.y - b.y);
+
+    for (const card of cardsBelow) {
+      const plannedY = card.pushTargetY ?? card.y;
+      if (plannedY >= frontier) break;
+      card.pushTargetY = Math.max(card.y, frontier);
+      card.cascadeUntil = Math.max(card.cascadeUntil || 0, time + 1800);
+      card.manualPaused = false;
+      card.element.classList.remove("is-paused");
+      card.element.classList.add("is-pushed");
+      frontier = card.pushTargetY + card.height + gap;
     }
-    return { lane: Math.min(layout.laneCount - 1, Math.max(0, desiredLane)), y: clampedY };
   }
 
   function attachFlickInteraction(card, getLayout) {
     let start = null;
+    let clickTimer = null;
+    let suppressClickUntil = 0;
     card.element.addEventListener("pointerdown", (event) => {
       start = {
         pointerX: event.clientX,
@@ -325,19 +386,35 @@
         const desiredLane = layout.positions.reduce((best, position, lane) =>
           Math.abs(position - card.x) < Math.abs(layout.positions[best] - card.x) ? lane : best,
         0);
-        const dropped = findDropPosition(card, desiredLane, card.y, layout);
-        card.lane = dropped.lane;
-        card.y = dropped.y;
+        card.lane = desiredLane;
+        card.y = clampDropY(card, card.y, layout);
+        card.x = layout.positions[card.lane];
+        pushChainBelow(card, performance.now());
         card.element.classList.add("is-dodging");
         setTimeout(() => card.element.classList.remove("is-dodging"), 450);
-      } else {
-        card.boostUntil = performance.now() + 900;
-        card.element.classList.add("is-boosted");
-        setTimeout(() => card.element.classList.remove("is-boosted"), 900);
+        suppressClickUntil = performance.now() + 280;
       }
       card.dragging = false;
       card.element.classList.remove("is-dragging");
       start = null;
+    });
+    card.element.addEventListener("click", () => {
+      if (performance.now() < suppressClickUntil) return;
+      clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => {
+        card.manualPaused = !card.manualPaused;
+        card.permanentBoost = false;
+        card.element.classList.toggle("is-paused", card.manualPaused);
+        card.element.classList.remove("is-permanent-boost");
+      }, 240);
+    });
+    card.element.addEventListener("dblclick", (event) => {
+      event.preventDefault();
+      clearTimeout(clickTimer);
+      card.manualPaused = false;
+      card.permanentBoost = true;
+      card.element.classList.remove("is-paused");
+      card.element.classList.add("is-permanent-boost");
     });
     card.element.addEventListener("pointercancel", () => {
       card.dragging = false;
@@ -352,7 +429,17 @@
       }
       if (event.key === "ArrowDown") {
         event.preventDefault();
-        card.boostUntil = performance.now() + 900;
+        card.manualPaused = false;
+        card.permanentBoost = true;
+        card.element.classList.remove("is-paused");
+        card.element.classList.add("is-permanent-boost");
+      }
+      if (event.key === " ") {
+        event.preventDefault();
+        card.manualPaused = !card.manualPaused;
+        card.permanentBoost = false;
+        card.element.classList.toggle("is-paused", card.manualPaused);
+        card.element.classList.remove("is-permanent-boost");
       }
     });
   }
@@ -385,6 +472,10 @@
         height: card.offsetHeight,
         baseSpeed: 28 + (index % 5) * 7,
         boostUntil: 0,
+        cascadeUntil: 0,
+        pushTargetY: null,
+        manualPaused: false,
+        permanentBoost: false,
         dragging: false,
       };
       card.style.width = `${layout.cardWidth}px`;
@@ -409,26 +500,39 @@
           card.element.style.transform = `translate3d(${card.x}px, ${card.y}px, 0)`;
           continue;
         }
-        const boosted = time < card.boostUntil;
-        let speed = card.baseSpeed * (boosted ? 2.7 : 1);
+        const cascading = card.pushTargetY !== null || time < card.cascadeUntil;
+        const boosted = card.permanentBoost || time < card.boostUntil || cascading;
+        let speed = card.baseSpeed * relaxSpeedMultiplier * (card.permanentBoost ? 2.2 : boosted ? 2.7 : 1);
+
+        if (card.pushTargetY !== null) {
+          card.y = Math.min(card.pushTargetY, card.y + Math.max(180 * relaxSpeedMultiplier, speed) * elapsed);
+          if (card.y >= card.pushTargetY - .5) {
+            card.pushTargetY = null;
+            card.element.classList.remove("is-pushed");
+          }
+        }
         const ahead = relaxCards
           .filter((other) => other !== card && other.lane === card.lane && other.y > card.y)
           .sort((a, b) => a.y - b.y)[0];
 
         if (ahead) {
           const freeSpace = ahead.y - (card.y + card.height);
-          const aheadSpeed = ahead.baseSpeed * (time < ahead.boostUntil ? 2.7 : 1);
+          const aheadSpeed = ahead.baseSpeed * relaxSpeedMultiplier * (ahead.permanentBoost ? 2.2 : time < ahead.boostUntil ? 2.7 : 1);
           if (freeSpace < 44 && speed > aheadSpeed) {
-            const direction = card.lane === layout.laneCount - 1 ? -1 : 1;
-            if (!moveToAdjacentLane(card, direction, layout)) {
-              speed = Math.min(speed, aheadSpeed);
-              card.y = Math.min(card.y, ahead.y - card.height - 20);
+            if (cascading) {
+              pushChainBelow(card, time);
+            } else {
+              const direction = card.lane === layout.laneCount - 1 ? -1 : 1;
+              if (!moveToAdjacentLane(card, direction, layout)) {
+                speed = Math.min(speed, aheadSpeed);
+                card.y = Math.min(card.y, ahead.y - card.height - 20);
+              }
             }
           }
         }
 
-        const paused = (card.element.matches(":hover") || document.activeElement === card.element) && !boosted;
-        if (!paused) card.y += speed * elapsed;
+        const paused = card.manualPaused && !cascading;
+        if (!paused && card.pushTargetY === null) card.y += speed * elapsed;
         const targetX = layout.positions[Math.min(card.lane, layout.laneCount - 1)];
         card.x += (targetX - card.x) * Math.min(1, elapsed * 7);
 
@@ -442,6 +546,11 @@
           card.y = Math.min(-card.height - 30, laneTop[card.lane] - card.height - 70);
           card.baseSpeed = 28 + Math.random() * 30;
           card.boostUntil = 0;
+          card.cascadeUntil = 0;
+          card.pushTargetY = null;
+          card.manualPaused = false;
+          card.permanentBoost = false;
+          card.element.classList.remove("is-paused", "is-permanent-boost", "is-pushed");
           const nextItem = items[Math.floor(Math.random() * items.length)];
           card.element.querySelector("strong").textContent = nextItem.title;
           card.element.querySelector("p").textContent = nextItem.description;
@@ -453,9 +562,11 @@
     relaxAnimationId = requestAnimationFrame(animate);
 
     relaxResizeObserver = new ResizeObserver(() => {
-      layout = getRelaxLayout(stage);
-      relaxCards.forEach((card) => {
-        card.lane = Math.min(card.lane, layout.laneCount - 1);
+      const nextLayout = getRelaxLayout(stage);
+      const laneCountChanged = nextLayout.laneCount !== layout.laneCount;
+      layout = nextLayout;
+      relaxCards.forEach((card, index) => {
+        card.lane = laneCountChanged ? index % layout.laneCount : Math.min(card.lane, layout.laneCount - 1);
         card.x = layout.positions[card.lane];
         card.element.style.width = `${layout.cardWidth}px`;
       });
@@ -491,11 +602,56 @@
   $("#homeButton").addEventListener("click", () => studyView.hidden ? showHome() : leaveSession());
   $("#relaxNavButton").addEventListener("click", () => { showView(relaxView); renderRelaxCards(); });
   $("#relaxBackButton").addEventListener("click", showHome);
+  const relaxColorInputs = {
+    relaxWordColor: "word",
+    relaxAccentColor: "accent",
+    relaxBackgroundColor: "background",
+    relaxCardColor: "card",
+  };
+  Object.entries(relaxColorInputs).forEach(([id, setting]) => {
+    $(`#${id}`).addEventListener("input", (event) => updateRelaxSetting(setting, event.target.value));
+  });
+  $("#resetRelaxColors").addEventListener("click", () => {
+    const current = getRelaxSettings();
+    appState.settings.relax = {
+      ...current,
+      word: RELAX_DEFAULTS.word,
+      accent: RELAX_DEFAULTS.accent,
+      background: RELAX_DEFAULTS.background,
+      card: RELAX_DEFAULTS.card,
+    };
+    storage.save(appState);
+    applyRelaxSettings();
+  });
+  $("#relaxSpeedControl").addEventListener("input", (event) => updateRelaxSetting("speed", Number(event.target.value)));
+  $("#relaxFontControl").addEventListener("input", (event) => updateRelaxSetting("font", Number(event.target.value)));
+  $("#studyFontControl").addEventListener("input", (event) => {
+    appState.settings.studyFont = Number(event.target.value);
+    storage.save(appState);
+    applyStudyFontSetting();
+  });
+  $("#relaxFullscreenButton").addEventListener("click", async () => {
+    const shell = $("#matrixShell");
+    try {
+      if (document.fullscreenElement === shell) await document.exitFullscreen();
+      else if (shell.requestFullscreen) await shell.requestFullscreen();
+    } catch (_) {
+      showToast("この環境では最大化を開始できませんでした。");
+    }
+  });
+  document.addEventListener("fullscreenchange", () => {
+    const active = document.fullscreenElement === $("#matrixShell");
+    const button = $("#relaxFullscreenButton");
+    button.textContent = active ? "⛶ 元に戻す" : "⛶ 最大化";
+    button.setAttribute("aria-pressed", String(active));
+  });
   [categoryFilter, modeFilter, limitFilter].forEach((element) => element.addEventListener("change", updateResultCount));
   queryFilter.addEventListener("input", updateResultCount);
   $("#resetButton").addEventListener("click", () => {
     if (!confirm("すべての学習履歴、お気に入り、設定を削除します。この操作は元に戻せません。続けますか？")) return;
     appState = storage.reset();
+    applyRelaxSettings();
+    applyStudyFontSetting();
     renderDashboard();
     showView(homeView);
     showToast("学習履歴を初期化しました。");
@@ -512,5 +668,7 @@
   });
 
   if (appState.recoveryWarning) showToast(appState.recoveryWarning);
+  applyRelaxSettings();
+  applyStudyFontSetting();
   renderDashboard();
 })();

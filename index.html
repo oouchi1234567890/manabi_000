@@ -25,7 +25,7 @@
       <section class="view home-view" id="homeView" aria-labelledby="homeTitle">
         <div class="hero">
           <p class="eyebrow">ACTIVE RECALL × SPACED REPETITION</p>
-          <h1 id="homeTitle">思い出すほど、知識になる。</h1>
+          <h1 id="homeTitle">今日もいいね</h1>
           <p>説明を見る前に意味を思い出し、理解度に合わせたタイミングで復習します。学習履歴はこのブラウザ内だけに保存されます。</p>
           <div class="hero-actions">
             <button class="primary-button" id="startQuickButton" type="button">集中学習を始める</button>
@@ -49,7 +49,7 @@
             <label>分野<select id="categoryFilter" name="category"><option value="all">すべての分野</option></select></label>
             <label>学習対象<select id="modeFilter" name="mode">
               <option value="all">すべて</option><option value="unlearned">未学習</option>
-              <option value="due">復習期限が来た項目</option><option value="weak">苦手項目</option>
+              <option value="due">復習待ちだけ</option><option value="weak">苦手項目</option>
               <option value="favorites">お気に入り</option>
             </select></label>
             <label>件数<select id="limitFilter" name="limit"><option value="10">10件</option><option value="20" selected>20件</option><option value="50">50件</option><option value="all">すべて</option></select></label>
@@ -70,10 +70,13 @@
           <div class="session-progress"><span id="sessionProgressText">1 / 20</span><div class="progress-track"><span id="sessionProgressBar"></span></div></div>
         </div>
         <div class="study-shell">
+          <label class="study-font-settings" for="studyFontControl">
+            <span>用語の文字サイズ</span><output id="studyFontValue">100%</output>
+            <input id="studyFontControl" type="range" min="25" max="150" step="5" value="100">
+          </label>
           <p class="category-badge" id="studyCategory"></p>
           <article class="recall-card" id="recallCard">
             <button class="favorite-button" id="favoriteButton" type="button" aria-pressed="false" aria-label="お気に入りに追加">☆</button>
-            <p class="prompt-label">この用語を説明できますか？</p>
             <h1 id="studyTitle" tabindex="-1"></h1>
             <div class="answer-area" id="answerArea" hidden><div class="answer-rule"></div><p id="studyDescription"></p></div>
           </article>
@@ -90,16 +93,36 @@
         </div>
       </section>
 
-      <section class="view relax-view" id="relaxView" aria-labelledby="relaxTitle" hidden>
-        <div class="relax-header"><div><p class="eyebrow">RELAX MODE</p><h1 id="relaxTitle">流れを眺めて、知識に触れる。</h1></div><button class="secondary-button" id="relaxBackButton" type="button">ホームへ戻る</button></div>
-        <p class="relax-note">カードをドラッグして好きな位置へ動かせます。離すと重ならない位置へ吸着し、タップすると加速します。</p>
-        <div class="matrix-stage" id="matrixStage" aria-label="学習用語が流れるリラックス学習"></div>
+      <section class="view relax-view" id="relaxView" aria-label="リラックス学習" hidden>
+        <div class="relax-header"><div><p class="eyebrow">RELAX MODE</p><h1 id="relaxPhrase">今日もいいね</h1></div><button class="secondary-button" id="relaxBackButton" type="button">ホームへ戻る</button></div>
+        <p class="relax-note">ドラッグで下のカードを連鎖的に押せます。シングルクリックで停止、ダブルクリックで連続加速します。</p>
+        <div class="matrix-shell" id="matrixShell">
+          <div class="relax-control-deck" id="relaxControlDeck">
+            <div class="relax-panel color-settings" id="relaxColorPanel">
+              <strong>カラー設定</strong>
+              <label for="relaxWordColor">用語</label><input id="relaxWordColor" type="color" value="#51e681">
+              <label for="relaxAccentColor">意味・枠</label><input id="relaxAccentColor" type="color" value="#a9cdb5">
+              <label for="relaxBackgroundColor">背景</label><input id="relaxBackgroundColor" type="color" value="#030a06">
+              <label for="relaxCardColor">枠の中</label><input id="relaxCardColor" type="color" value="#07190e">
+              <button id="resetRelaxColors" type="button">初期色に戻す</button>
+            </div>
+            <button class="fullscreen-button" id="relaxFullscreenButton" type="button" aria-pressed="false">⛶ 最大化</button>
+            <div class="relax-panel motion-settings" id="relaxMotionPanel">
+              <label for="relaxSpeedControl"><span>スピード</span><output id="relaxSpeedValue">1.0倍</output></label>
+              <input id="relaxSpeedControl" type="range" min="0.25" max="3" step="0.25" value="1">
+              <label for="relaxFontControl"><span>文字サイズ</span><output id="relaxFontValue">100%</output></label>
+              <input id="relaxFontControl" type="range" min="75" max="150" step="5" value="100">
+            </div>
+          </div>
+          <div class="matrix-stage" id="matrixStage" aria-label="学習用語が流れるリラックス学習"></div>
+        </div>
       </section>
     </main>
 
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     <footer><p>学習履歴は端末内に保存されます。<span id="termTotal"></span></p></footer>
     <script src="src/data/knowledge.js"></script>
+    <script src="src/phrases.js"></script>
     <script src="src/scheduler.js"></script>
     <script src="src/storage.js"></script>
     <script src="src/app.js"></script>
