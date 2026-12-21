@@ -1,4 +1,4 @@
-# Recall Matrix 作業再開手順
+# Manabi 作業再開手順
 
 ## 保存済みの状態
 
@@ -11,11 +11,11 @@
 
 ## 明日の再開方法
 
-1. Codexでローカルの `Recall-Matrix` フォルダを作業フォルダとして開く。
+1. Codexでローカルの `manabi_000` フォルダを作業フォルダとして開く。
 2. `docs/DESIGN.md` を読む。
 3. Codexへ次のように依頼する。
 
-> Recall Matrixの作業を再開してください。docs/DESIGN.mdとdocs/RESUME.mdを確認し、次の未完了フェーズから実装してください。既存のmatrix-learningは変更しないでください。
+> Manabiの作業を再開してください。docs/DESIGN.mdとdocs/RESUME.mdを確認し、次の未完了フェーズから実装してください。既存のmatrix-learningは変更しないでください。
 
 4. `npm test` で自動テストを再実行する。
 5. `npm start` でローカルサーバーを起動し、ブラウザで確認する。

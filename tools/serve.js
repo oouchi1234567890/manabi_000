@@ -29,5 +29,5 @@ http.createServer((request, response) => {
     response.end(content);
   });
 }).listen(port, "127.0.0.1", () => {
-  console.log(`Recall Matrix: http://127.0.0.1:${port}`);
+  console.log(`Manabi: http://127.0.0.1:${port}`);
 });

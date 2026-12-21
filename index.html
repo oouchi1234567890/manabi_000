@@ -1,23 +1,45 @@
 <!doctype html>
 <html lang="ja">
   <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#07120d">
-    <meta name="description" content="能動的想起と間隔反復で情報処理・AI用語を学ぶアプリ">
-    <title>Recall Matrix｜リコールマトリックス</title>
-    <link rel="stylesheet" href="assets/css/app.css">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#07120d" />
+    <meta
+      name="description"
+      content="能動的想起と間隔反復で情報処理・AI用語を学ぶアプリ"
+    />
+    <title><span data-en="Manabi">まなび</span></title>
+    <link rel="stylesheet" href="assets/css/app.css" />
   </head>
   <body>
-    <a class="skip-link" href="#main">本文へ移動</a>
+    <a class="skip-link" href="#main"
+      ><span data-en="Skip to content">本文へ移動</span></a
+    >
     <header class="site-header">
-      <button class="brand" id="homeButton" type="button" aria-label="ホームへ戻る">
-        <span class="brand-mark" aria-hidden="true">RM</span>
-        <span><strong>Recall Matrix</strong><small>リコールマトリックス</small></span>
+      <button
+        class="brand"
+        id="homeButton"
+        type="button"
+        aria-label="ホームへ戻る"
+      >
+        <span class="brand-mark" aria-hidden="true">M</span>
+        <strong><span data-en="Manabi">まなび</span></strong>
       </button>
       <nav aria-label="主要操作">
-        <button class="ghost-button" id="relaxNavButton" type="button">リラックス学習</button>
-        <button class="ghost-button danger-text" id="resetButton" type="button">履歴を初期化</button>
+        <button
+          id="languageButton"
+          type="button"
+          class="ghost-button"
+          lang="en"
+        >
+          EN
+        </button>
+        <button class="ghost-button" id="relaxNavButton" type="button">
+          <span data-en="Relax mode">リラックス学習</span>
+        </button>
+        <button class="ghost-button danger-text" id="resetButton" type="button">
+          <span data-en="Reset data">履歴を初期化</span>
+        </button>
       </nav>
     </header>
 
@@ -26,102 +48,298 @@
         <div class="hero">
           <p class="eyebrow">ACTIVE RECALL × SPACED REPETITION</p>
           <h1 id="homeTitle">今日もいいね</h1>
-          <p>説明を見る前に意味を思い出し、理解度に合わせたタイミングで復習します。学習履歴はこのブラウザ内だけに保存されます。</p>
+          <p>
+            <span
+              data-en="Recall the meaning before revealing the answer. Your rating determines when to review it. Progress stays in this browser."
+              >説明を見る前に意味を思い出し、理解度に合わせたタイミングで復習します。学習履歴はこのブラウザ内だけに保存されます。</span
+            >
+          </p>
           <div class="hero-actions">
-            <button class="primary-button" id="startQuickButton" type="button">集中学習を始める</button>
-            <button class="secondary-button" id="continueButton" type="button" hidden>続きから学習</button>
+            <button class="primary-button" id="startQuickButton" type="button">
+              <span data-en="Start studying">集中学習を始める</span>
+            </button>
+            <button
+              class="secondary-button"
+              id="continueButton"
+              type="button"
+              hidden
+            >
+              <span data-en="Resume">続きから学習</span>
+            </button>
           </div>
         </div>
 
         <section class="stats-grid" aria-label="学習状況">
-          <article class="stat-card"><span>今日の学習</span><strong id="todayCount">0</strong><small>回</small></article>
-          <article class="stat-card"><span>習得率</span><strong id="masteryRate">0</strong><small>%</small></article>
-          <article class="stat-card"><span>復習待ち</span><strong id="dueCount">0</strong><small>件</small></article>
-          <article class="stat-card"><span>連続学習</span><strong id="streakDays">0</strong><small>日</small></article>
+          <article class="stat-card">
+            <span><span data-en="Reviews today">今日の学習</span></span
+            ><strong id="todayCount">0</strong
+            ><small><span data-en="">回</span></small>
+          </article>
+          <article class="stat-card">
+            <span><span data-en="Mastery">習得率</span></span
+            ><strong id="masteryRate">0</strong><small>%</small>
+          </article>
+          <article class="stat-card">
+            <span><span data-en="Due for review">復習待ち</span></span
+            ><strong id="dueCount">0</strong
+            ><small><span data-en="">件</span></small>
+          </article>
+          <article class="stat-card">
+            <span><span data-en="Study streak">連続学習</span></span
+            ><strong id="streakDays">0</strong
+            ><small><span data-en="days">日</span></small>
+          </article>
         </section>
 
         <section class="panel setup-panel" aria-labelledby="setupTitle">
           <div class="section-heading">
-            <div><p class="eyebrow">SESSION SETUP</p><h2 id="setupTitle">学習内容を選ぶ</h2></div>
+            <div>
+              <p class="eyebrow">SESSION SETUP</p>
+              <h2 id="setupTitle">
+                <span data-en="Choose what to study">学習内容を選ぶ</span>
+              </h2>
+            </div>
             <p id="resultCount" aria-live="polite"></p>
           </div>
           <form id="studyForm" class="filter-grid">
-            <label>分野<select id="categoryFilter" name="category"><option value="all">すべての分野</option></select></label>
-            <label>学習対象<select id="modeFilter" name="mode">
-              <option value="all">すべて</option><option value="unlearned">未学習</option>
-              <option value="due">復習待ちだけ</option><option value="weak">苦手項目</option>
-              <option value="favorites">お気に入り</option>
-            </select></label>
-            <label>件数<select id="limitFilter" name="limit"><option value="10">10件</option><option value="20" selected>20件</option><option value="50">50件</option><option value="all">すべて</option></select></label>
-            <label class="search-field">用語を検索<input id="queryFilter" name="query" type="search" placeholder="例：ニューラルネット" autocomplete="off"></label>
-            <button class="primary-button form-submit" type="submit">この条件で学習する</button>
+            <label
+              ><span data-en="Category">分野</span
+              ><select id="categoryFilter" name="category">
+                <option value="all" data-en="All categories">
+                  すべての分野
+                </option>
+              </select></label
+            >
+            <label
+              ><span data-en="Study set">学習対象</span
+              ><select id="modeFilter" name="mode">
+                <option value="all" data-en="All">すべて</option>
+                <option value="unlearned" data-en="New">未学習</option>
+                <option value="due" data-en="Due now">復習待ちだけ</option>
+                <option value="weak" data-en="Needs practice">苦手項目</option>
+                <option value="favorites" data-en="Favorites">
+                  お気に入り
+                </option>
+              </select></label
+            >
+            <label
+              ><span data-en="Cards">件数</span
+              ><select id="limitFilter" name="limit">
+                <option value="10" data-en="10">10件</option>
+                <option value="20" selected data-en="20">20件</option>
+                <option value="50" data-en="50">50件</option>
+                <option value="all" data-en="All">すべて</option>
+              </select></label
+            >
+            <label class="search-field"
+              ><span data-en="Search terms">用語を検索</span
+              ><input
+                id="queryFilter"
+                name="query"
+                type="search"
+                placeholder="例：ニューラルネット"
+                autocomplete="off"
+            /></label>
+            <button class="primary-button form-submit" type="submit">
+              <span data-en="Study selection">この条件で学習する</span>
+            </button>
           </form>
         </section>
 
         <section class="panel" aria-labelledby="categoryTitle">
-          <div class="section-heading"><div><p class="eyebrow">PROGRESS</p><h2 id="categoryTitle">分野別の進捗</h2></div></div>
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">PROGRESS</p>
+              <h2 id="categoryTitle">
+                <span data-en="Progress by category">分野別の進捗</span>
+              </h2>
+            </div>
+          </div>
           <div class="category-progress" id="categoryProgress"></div>
         </section>
       </section>
 
-      <section class="view study-view" id="studyView" aria-labelledby="studyTitle" hidden>
+      <section
+        class="view study-view"
+        id="studyView"
+        aria-labelledby="studyTitle"
+        hidden
+      >
         <div class="study-toolbar">
-          <button class="ghost-button" id="endStudyButton" type="button">← 学習を終了</button>
-          <div class="session-progress"><span id="sessionProgressText">1 / 20</span><div class="progress-track"><span id="sessionProgressBar"></span></div></div>
+          <button class="ghost-button" id="endStudyButton" type="button">
+            <span data-en="← End session">← 学習を終了</span>
+          </button>
+          <div class="session-progress">
+            <span id="sessionProgressText">1 / 20</span>
+            <div class="progress-track">
+              <span id="sessionProgressBar"></span>
+            </div>
+          </div>
         </div>
         <div class="study-shell">
           <label class="study-font-settings" for="studyFontControl">
-            <span>用語の文字サイズ</span><output id="studyFontValue">100%</output>
-            <input id="studyFontControl" type="range" min="25" max="150" step="5" value="100">
+            <span><span data-en="Term size">用語の文字サイズ</span></span
+            ><output id="studyFontValue">100%</output>
+            <input
+              id="studyFontControl"
+              type="range"
+              min="25"
+              max="150"
+              step="5"
+              value="100"
+            />
           </label>
           <p class="category-badge" id="studyCategory"></p>
           <article class="recall-card" id="recallCard">
-            <button class="favorite-button" id="favoriteButton" type="button" aria-pressed="false" aria-label="お気に入りに追加">☆</button>
+            <button
+              class="favorite-button"
+              id="favoriteButton"
+              type="button"
+              aria-pressed="false"
+              aria-label="お気に入りに追加"
+            >
+              ☆
+            </button>
             <h1 id="studyTitle" tabindex="-1"></h1>
-            <div class="answer-area" id="answerArea" hidden><div class="answer-rule"></div><p id="studyDescription"></p></div>
+            <div class="answer-area" id="answerArea" hidden>
+              <div class="answer-rule"></div>
+              <p id="studyDescription"></p>
+            </div>
           </article>
-          <button class="primary-button reveal-button" id="revealButton" type="button">説明を見る <kbd>Space</kbd></button>
+          <button
+            class="primary-button reveal-button"
+            id="revealButton"
+            type="button"
+          >
+            <span data-en="Show definition">説明を見る</span> <kbd>Space</kbd>
+          </button>
           <div class="rating-panel" id="ratingPanel" hidden>
-            <p>思い出せましたか？</p>
+            <p>
+              <span data-en="Did you remember it?">思い出せましたか？</span>
+            </p>
             <div class="rating-buttons">
-              <button class="rating unknown" data-rating="unknown" type="button"><span>1</span><strong>知らない</strong><small>10分後</small></button>
-              <button class="rating unsure" data-rating="unsure" type="button"><span>2</span><strong>あやしい</strong><small>翌日</small></button>
-              <button class="rating known" data-rating="known" type="button"><span>3</span><strong>覚えた</strong><small>3日後〜</small></button>
+              <button
+                class="rating unknown"
+                data-rating="unknown"
+                type="button"
+              >
+                <span>1</span
+                ><strong><span data-en="Missed it">知らない</span></strong
+                ><small><span data-en="In 10 min">10分後</span></small>
+              </button>
+              <button class="rating unsure" data-rating="unsure" type="button">
+                <span>2</span
+                ><strong><span data-en="Unsure">知ってる</span></strong
+                ><small><span data-en="Tomorrow">翌日</span></small>
+              </button>
+              <button class="rating known" data-rating="known" type="button">
+                <span>3</span
+                ><strong><span data-en="Got it">覚えた</span></strong
+                ><small><span data-en="In 3+ days">3日後〜</span></small>
+              </button>
             </div>
           </div>
-          <button class="text-button" id="previousButton" type="button">前のカードへ</button>
+          <button class="text-button" id="previousButton" type="button">
+            <span data-en="Previous card">前のカードへ</span>
+          </button>
         </div>
       </section>
 
-      <section class="view relax-view" id="relaxView" aria-label="リラックス学習" hidden>
-        <div class="relax-header"><div><p class="eyebrow">RELAX MODE</p><h1 id="relaxPhrase">今日もいいね</h1></div><button class="secondary-button" id="relaxBackButton" type="button">ホームへ戻る</button></div>
-        <p class="relax-note">ドラッグで下のカードを連鎖的に押せます。シングルクリックで停止、ダブルクリックで連続加速します。</p>
+      <section
+        class="view relax-view"
+        id="relaxView"
+        aria-label="リラックス学習"
+        hidden
+      >
+        <div class="relax-header">
+          <div>
+            <p class="eyebrow">RELAX MODE</p>
+            <h1 id="relaxPhrase">今日もいいね</h1>
+          </div>
+          <button class="secondary-button" id="relaxBackButton" type="button">
+            <span data-en="Back to home">ホームへ戻る</span>
+          </button>
+        </div>
+        <p class="relax-note">
+          <span
+            data-en="Drag a card to push others down. Click to pause or resume. Double-click to speed up."
+            >ドラッグで下のカードを連鎖的に押せます。シングルクリックで停止、ダブルクリックで連続加速します。</span
+          >
+        </p>
         <div class="matrix-shell" id="matrixShell">
           <div class="relax-control-deck" id="relaxControlDeck">
             <div class="relax-panel color-settings" id="relaxColorPanel">
-              <strong>カラー設定</strong>
-              <label for="relaxWordColor">用語</label><input id="relaxWordColor" type="color" value="#51e681">
-              <label for="relaxAccentColor">意味・枠</label><input id="relaxAccentColor" type="color" value="#a9cdb5">
-              <label for="relaxBackgroundColor">背景</label><input id="relaxBackgroundColor" type="color" value="#030a06">
-              <label for="relaxCardColor">枠の中</label><input id="relaxCardColor" type="color" value="#07190e">
-              <button id="resetRelaxColors" type="button">初期色に戻す</button>
+              <strong><span data-en="Colors">カラー設定</span></strong>
+              <label for="relaxWordColor"
+                ><span data-en="Term">用語</span></label
+              ><input id="relaxWordColor" type="color" value="#51e681" />
+              <label for="relaxAccentColor"
+                ><span data-en="Definition & border">意味・枠</span></label
+              ><input id="relaxAccentColor" type="color" value="#a9cdb5" />
+              <label for="relaxBackgroundColor"
+                ><span data-en="Background">背景</span></label
+              ><input id="relaxBackgroundColor" type="color" value="#030a06" />
+              <label for="relaxCardColor"
+                ><span data-en="Card">枠の中</span></label
+              ><input id="relaxCardColor" type="color" value="#07190e" />
+              <button id="resetRelaxColors" type="button">
+                <span data-en="Reset colors">初期色に戻す</span>
+              </button>
             </div>
-            <button class="fullscreen-button" id="relaxFullscreenButton" type="button" aria-pressed="false">⛶ 最大化</button>
+            <button
+              class="fullscreen-button"
+              id="relaxFullscreenButton"
+              type="button"
+              aria-pressed="false"
+            >
+              <span data-en="⛶ Full screen">⛶ 最大化</span>
+            </button>
             <div class="relax-panel motion-settings" id="relaxMotionPanel">
-              <label for="relaxSpeedControl"><span>スピード</span><output id="relaxSpeedValue">1.0倍</output></label>
-              <input id="relaxSpeedControl" type="range" min="0.25" max="3" step="0.25" value="1">
-              <label for="relaxFontControl"><span>文字サイズ</span><output id="relaxFontValue">100%</output></label>
-              <input id="relaxFontControl" type="range" min="75" max="150" step="5" value="100">
+              <label for="relaxSpeedControl"
+                ><span><span data-en="Speed">スピード</span></span
+                ><output id="relaxSpeedValue">1.0倍</output></label
+              >
+              <input
+                id="relaxSpeedControl"
+                type="range"
+                min="0.25"
+                max="3"
+                step="0.25"
+                value="1"
+              />
+              <label for="relaxFontControl"
+                ><span><span data-en="Text size">文字サイズ</span></span
+                ><output id="relaxFontValue">100%</output></label
+              >
+              <input
+                id="relaxFontControl"
+                type="range"
+                min="75"
+                max="150"
+                step="5"
+                value="100"
+              />
             </div>
           </div>
-          <div class="matrix-stage" id="matrixStage" aria-label="学習用語が流れるリラックス学習"></div>
+          <div
+            class="matrix-stage"
+            id="matrixStage"
+            aria-label="学習用語が流れるリラックス学習"
+          ></div>
         </div>
       </section>
     </main>
 
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-    <footer><p>学習履歴は端末内に保存されます。<span id="termTotal"></span></p></footer>
+    <footer>
+      <p>
+        <span data-en="Progress is saved on this device. "
+          >学習履歴は端末内に保存されます。</span
+        ><span id="termTotal"></span>
+      </p>
+    </footer>
     <script src="src/data/knowledge.js"></script>
+    <script src="src/data/english.js"></script>
     <script src="src/phrases.js"></script>
     <script src="src/scheduler.js"></script>
     <script src="src/storage.js"></script>
