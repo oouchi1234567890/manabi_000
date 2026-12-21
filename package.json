@@ -1,0 +1,11 @@
+{
+  "name": "recall-matrix",
+  "version": "0.1.0",
+  "private": true,
+  "description": "能動的想起と間隔反復で学ぶ静的Webアプリ",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "node tools/serve.js"
+  }
+}
+
