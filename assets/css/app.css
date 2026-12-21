@@ -101,13 +101,14 @@ kbd { margin-left: .5rem; padding: .12rem .4rem; color: #1a3a25; border: 1px sol
 .relax-header h1 { max-width: 760px; font-size: clamp(2rem, 5vw, 4rem); }
 .relax-note { color: var(--muted); }
 .matrix-stage { position: relative; height: min(66vh, 680px); min-height: 420px; margin-top: 2rem; overflow: hidden; contain: layout paint; border: 1px solid var(--line); border-radius: 1.3rem; background: linear-gradient(rgba(81,230,129,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(81,230,129,.025) 1px, transparent 1px), #030a06; background-size: 28px 28px; box-shadow: var(--shadow); }
-.flow-card { position: absolute; top: 0; left: 0; z-index: 1; min-width: 0; padding: 1rem; touch-action: none; user-select: none; will-change: transform; border: 1px solid rgba(81, 230, 129, .38); border-radius: .8rem; background: rgba(7, 25, 14, .94); box-shadow: 0 10px 28px rgba(0, 0, 0, .22); transition: border-color .2s ease, box-shadow .2s ease, filter .2s ease; }
+.flow-card { position: absolute; top: 0; left: 0; z-index: 1; min-width: 0; padding: 1rem; touch-action: none; user-select: none; cursor: grab; will-change: transform; border: 1px solid rgba(81, 230, 129, .38); border-radius: .8rem; background: rgba(7, 25, 14, .94); box-shadow: 0 10px 28px rgba(0, 0, 0, .22); transition: border-color .2s ease, box-shadow .2s ease, filter .2s ease; }
 .flow-card strong { display: block; color: var(--green); }
 .flow-card p { margin: .5rem 0 0; color: #a9cdb5; font-size: .8rem; line-height: 1.55; }
 .flow-card:hover, .flow-card:focus { z-index: 3; border-color: var(--green); box-shadow: 0 16px 36px rgba(30, 170, 78, .18); }
 .flow-card.is-dodging { border-color: #8fffb0; box-shadow: 0 0 0 2px rgba(81, 230, 129, .18), 0 16px 36px rgba(30, 170, 78, .2); }
 .flow-card.is-boosted { border-color: var(--yellow); filter: brightness(1.12); }
-.matrix-stage::after { content: "タップで加速　← スワイプで移動 →"; position: absolute; right: .7rem; bottom: .6rem; z-index: 5; padding: .35rem .55rem; color: rgba(202, 235, 212, .65); border-radius: .45rem; background: rgba(3, 10, 6, .72); font-size: .68rem; pointer-events: none; }
+.flow-card.is-dragging { z-index: 10; cursor: grabbing; border-color: var(--yellow); box-shadow: 0 22px 48px rgba(0, 0, 0, .5), 0 0 0 2px rgba(244, 201, 93, .2); filter: brightness(1.14); }
+.matrix-stage::after { content: "ドラッグで移動　タップで加速"; position: absolute; right: .7rem; bottom: .6rem; z-index: 5; padding: .35rem .55rem; color: rgba(202, 235, 212, .65); border-radius: .45rem; background: rgba(3, 10, 6, .72); font-size: .68rem; pointer-events: none; }
 .matrix-stage.reduced-motion { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); align-content: start; gap: .75rem; padding: .75rem; overflow: auto; }
 .matrix-stage.reduced-motion .flow-card { position: relative; width: auto !important; transform: none !important; }
 

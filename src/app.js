@@ -270,31 +270,90 @@
     return true;
   }
 
+  function findDropPosition(card, desiredLane, desiredY, layout) {
+    const lanes = Array.from({ length: layout.laneCount }, (_, lane) => lane)
+      .sort((a, b) => Math.abs(a - desiredLane) - Math.abs(b - desiredLane));
+    const minY = -Math.max(0, card.height - 28);
+    const maxY = Math.max(minY, layout.height - card.height);
+    const clampedY = Math.min(maxY, Math.max(minY, desiredY));
+
+    for (const lane of lanes) {
+      const others = relaxCards.filter((other) => other !== card && other.lane === lane);
+      const candidates = [
+        clampedY,
+        ...others.flatMap((other) => [
+          other.y - card.height - 24,
+          other.y + other.height + 24,
+        ]),
+      ]
+        .map((y) => Math.min(maxY, Math.max(minY, y)))
+        .sort((a, b) => Math.abs(a - clampedY) - Math.abs(b - clampedY));
+      const y = candidates.find((candidate) => laneIsClear(lane, candidate, card.height, card, 18));
+      if (y !== undefined) return { lane, y };
+    }
+    return { lane: Math.min(layout.laneCount - 1, Math.max(0, desiredLane)), y: clampedY };
+  }
+
   function attachFlickInteraction(card, getLayout) {
     let start = null;
     card.element.addEventListener("pointerdown", (event) => {
-      start = { x: event.clientX, y: event.clientY };
+      start = {
+        pointerX: event.clientX,
+        pointerY: event.clientY,
+        cardX: card.x,
+        cardY: card.y,
+        moved: false,
+      };
       card.dragging = true;
+      card.element.classList.add("is-dragging");
       card.element.setPointerCapture?.(event.pointerId);
+    });
+    card.element.addEventListener("pointermove", (event) => {
+      if (!start || !card.dragging) return;
+      const layout = getLayout();
+      const dx = event.clientX - start.pointerX;
+      const dy = event.clientY - start.pointerY;
+      if (Math.hypot(dx, dy) > 6) start.moved = true;
+      card.x = Math.min(layout.width - layout.cardWidth - layout.gap, Math.max(layout.gap, start.cardX + dx));
+      card.y = Math.min(layout.height - 28, Math.max(-card.height + 28, start.cardY + dy));
+      card.element.style.transform = `translate3d(${card.x}px, ${card.y}px, 0)`;
     });
     card.element.addEventListener("pointerup", (event) => {
       if (!start) return;
-      const dx = event.clientX - start.x;
-      const dy = event.clientY - start.y;
       const layout = getLayout();
-      if (Math.abs(dx) > 28) {
-        moveToAdjacentLane(card, dx > 0 ? 1 : -1, layout);
+      if (start.moved) {
+        const desiredLane = layout.positions.reduce((best, position, lane) =>
+          Math.abs(position - card.x) < Math.abs(layout.positions[best] - card.x) ? lane : best,
+        0);
+        const dropped = findDropPosition(card, desiredLane, card.y, layout);
+        card.lane = dropped.lane;
+        card.y = dropped.y;
+        card.element.classList.add("is-dodging");
+        setTimeout(() => card.element.classList.remove("is-dodging"), 450);
       } else {
-        card.boostUntil = performance.now() + (dy > 35 ? 1500 : 900);
+        card.boostUntil = performance.now() + 900;
         card.element.classList.add("is-boosted");
-        setTimeout(() => card.element.classList.remove("is-boosted"), dy > 35 ? 1500 : 900);
+        setTimeout(() => card.element.classList.remove("is-boosted"), 900);
       }
       card.dragging = false;
+      card.element.classList.remove("is-dragging");
       start = null;
     });
     card.element.addEventListener("pointercancel", () => {
       card.dragging = false;
+      card.element.classList.remove("is-dragging");
       start = null;
+    });
+    card.element.addEventListener("keydown", (event) => {
+      const layout = getLayout();
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        moveToAdjacentLane(card, event.key === "ArrowRight" ? 1 : -1, layout);
+      }
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        card.boostUntil = performance.now() + 900;
+      }
     });
   }
 
@@ -346,6 +405,10 @@
 
       for (const card of relaxCards) {
         card.height = card.element.offsetHeight;
+        if (card.dragging) {
+          card.element.style.transform = `translate3d(${card.x}px, ${card.y}px, 0)`;
+          continue;
+        }
         const boosted = time < card.boostUntil;
         let speed = card.baseSpeed * (boosted ? 2.7 : 1);
         const ahead = relaxCards
@@ -364,7 +427,7 @@
           }
         }
 
-        const paused = card.dragging || card.element.matches(":hover") || document.activeElement === card.element;
+        const paused = (card.element.matches(":hover") || document.activeElement === card.element) && !boosted;
         if (!paused) card.y += speed * elapsed;
         const targetX = layout.positions[Math.min(card.lane, layout.laneCount - 1)];
         card.x += (targetX - card.x) * Math.min(1, elapsed * 7);
