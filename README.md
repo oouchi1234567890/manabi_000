@@ -1,10 +1,10 @@
 # manabi_000
 
-リコールマトリックスは、既存の `matrix-learning` のマトリックス表示を活かしながら、能動的想起と間隔反復を追加する独立した学習アプリです。
+manabi_000 は、既存の `matrix-learning` のマトリックス表示を活かしながら、能動的想起と間隔反復を追加する独立した学習アプリです。
 
 ## 公開ページ
 
-**▶ [Recall Matrix を開く](https://oouchi1234567890.github.io/manabi_000/)**
+**▶ [manabi_000 を開く](https://oouchi1234567890.github.io/manabi_000/)**
 
 GitHub Pages で公開しています。インストール不要で、パソコンでもスマートフォンでもブラウザから利用できます。
 
@@ -15,9 +15,9 @@ GitHub Pages で公開しています。インストール不要で、パソコ�
 
 ## プロジェクト情報
 
-- プロジェクト名: Recall Matrix
-- 日本語名: リコールマトリックス
-- Gitリポジトリ名: `recall-matrix`
+- プロジェクト名: manabi_000
+- 日本語名: まなび
+- Gitリポジトリ名: `manabi_000`
 - 既存の `matrix-learning` プロジェクトは別フォルダに保持し、変更しない
 
 ## 現在の状態
@@ -41,7 +41,7 @@ GitHub Pages で公開しています。インストール不要で、パソコ�
 ## 起動方法
 
 ```powershell
-cd Recall-Matrix
+cd manabi_000
 npm start
 ```
 
