@@ -713,7 +713,7 @@
       showToast("この環境では最大化を開始できませんでした。");
     }
   });
-  const RELAX_CONTROLS_HIDE_MS = 5000;
+  const RELAX_CONTROLS_HIDE_MS = 2000;
   const RELAX_REVEAL_ZONE_PX = 80;
   let relaxControlsTimer = null;
   function relaxFullscreenActive() {
