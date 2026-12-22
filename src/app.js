@@ -47,6 +47,9 @@
     card: "#07190e",
     speed: 1,
     font: 100,
+    category: "all",
+    mode: "all",
+    query: "",
   };
   const STUDY_FONT_DEFAULT = 100;
 
@@ -123,6 +126,9 @@
     $("#relaxSpeedValue").textContent = `${Number(settings.speed).toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}倍`;
     $("#relaxFontControl").value = String(settings.font);
     $("#relaxFontValue").textContent = `${settings.font}%`;
+    $("#relaxCategoryFilter").value = settings.category;
+    $("#relaxModeFilter").value = settings.mode;
+    if ($("#relaxQueryFilter").value !== settings.query) $("#relaxQueryFilter").value = settings.query;
   }
 
   function updateRelaxSetting(name, value) {
@@ -327,6 +333,11 @@
     relaxCards = [];
   }
 
+  function relaxContentItems() {
+    const { category, mode, query } = getRelaxSettings();
+    return scheduler.buildQueue(items, appState.items, { category, mode, query, limit: "all" }, new Date());
+  }
+
   function getRelaxLayout(stage) {
     const width = stage.clientWidth;
     const gap = width < 640 ? 10 : 16;
@@ -486,9 +497,18 @@
     const stage = $("#matrixStage");
     stage.replaceChildren();
     let layout = getRelaxLayout(stage);
+    const pool = relaxContentItems();
+    $("#relaxContentCount").textContent = `${pool.length.toLocaleString("ja-JP")}件`;
+    if (!pool.length) {
+      const empty = document.createElement("p");
+      empty.className = "relax-empty";
+      empty.textContent = "この条件に合う用語がありません。学習内容の条件を変えてみてください。";
+      stage.append(empty);
+      return;
+    }
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const cardsPerLane = reducedMotion ? 3 : 4;
-    const sample = [...items].sort(() => Math.random() - .5).slice(0, layout.laneCount * cardsPerLane);
+    const sample = [...pool].sort(() => Math.random() - .5).slice(0, layout.laneCount * cardsPerLane);
     sample.forEach((item, index) => {
       const card = document.createElement("article");
       card.className = "flow-card";
@@ -588,7 +608,7 @@
           card.manualPaused = false;
           card.permanentBoost = false;
           card.element.classList.remove("is-paused", "is-permanent-boost", "is-pushed");
-          const nextItem = items[Math.floor(Math.random() * items.length)];
+          const nextItem = pool[Math.floor(Math.random() * pool.length)];
           card.element.querySelector("strong").textContent = nextItem.title;
           card.element.querySelector("p").textContent = nextItem.description;
         }
@@ -660,6 +680,23 @@
     storage.save(appState);
     applyRelaxSettings();
   });
+  Object.entries(CATEGORY_LABELS).forEach(([value, label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    $("#relaxCategoryFilter").append(option);
+  });
+  function updateRelaxContent(name, value) {
+    updateRelaxSetting(name, value);
+    if (!relaxView.hidden) renderRelaxCards();
+  }
+  let relaxQueryTimer = null;
+  $("#relaxCategoryFilter").addEventListener("change", (event) => updateRelaxContent("category", event.target.value));
+  $("#relaxModeFilter").addEventListener("change", (event) => updateRelaxContent("mode", event.target.value));
+  $("#relaxQueryFilter").addEventListener("input", (event) => {
+    clearTimeout(relaxQueryTimer);
+    relaxQueryTimer = setTimeout(() => updateRelaxContent("query", event.target.value.trim()), 300);
+  });
   $("#relaxSpeedControl").addEventListener("input", (event) => updateRelaxSetting("speed", Number(event.target.value)));
   $("#relaxFontControl").addEventListener("input", (event) => updateRelaxSetting("font", Number(event.target.value)));
   $("#studyFontControl").addEventListener("input", (event) => {
@@ -676,11 +713,44 @@
       showToast("この環境では最大化を開始できませんでした。");
     }
   });
+  const RELAX_CONTROLS_HIDE_MS = 5000;
+  const RELAX_REVEAL_ZONE_PX = 80;
+  let relaxControlsTimer = null;
+  function relaxFullscreenActive() {
+    return document.fullscreenElement === $("#matrixShell");
+  }
+  function scheduleRelaxControlsHide() {
+    clearTimeout(relaxControlsTimer);
+    relaxControlsTimer = setTimeout(() => {
+      const deck = $("#relaxControlDeck");
+      if (!relaxFullscreenActive()) return;
+      if (deck.matches(":hover") || deck.contains(document.activeElement)) return scheduleRelaxControlsHide();
+      $("#matrixShell").classList.add("controls-hidden");
+    }, RELAX_CONTROLS_HIDE_MS);
+  }
+  function revealRelaxControls() {
+    $("#matrixShell").classList.remove("controls-hidden");
+    scheduleRelaxControlsHide();
+  }
+  function handleRelaxTopPointer(event) {
+    if (!relaxFullscreenActive()) return;
+    const shell = $("#matrixShell");
+    const deckBottom = shell.classList.contains("controls-hidden") ? 0 : $("#relaxControlDeck").getBoundingClientRect().bottom;
+    if (event.clientY <= Math.max(RELAX_REVEAL_ZONE_PX, deckBottom)) revealRelaxControls();
+  }
+  $("#matrixShell").addEventListener("pointermove", handleRelaxTopPointer);
+  $("#matrixShell").addEventListener("pointerdown", handleRelaxTopPointer);
+  $("#relaxControlDeck").addEventListener("focusin", () => { if (relaxFullscreenActive()) revealRelaxControls(); });
   document.addEventListener("fullscreenchange", () => {
-    const active = document.fullscreenElement === $("#matrixShell");
+    const active = relaxFullscreenActive();
     const button = $("#relaxFullscreenButton");
     button.textContent = active ? "⛶ 元に戻す" : "⛶ 最大化";
     button.setAttribute("aria-pressed", String(active));
+    if (active) revealRelaxControls();
+    else {
+      clearTimeout(relaxControlsTimer);
+      $("#matrixShell").classList.remove("controls-hidden");
+    }
   });
   [categoryFilter, modeFilter, limitFilter].forEach((element) => element.addEventListener("change", updateResultCount));
   queryFilter.addEventListener("input", updateResultCount);

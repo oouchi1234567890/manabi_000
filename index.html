@@ -284,14 +284,50 @@
                 <span data-en="Reset colors">初期色に戻す</span>
               </button>
             </div>
-            <button
-              class="fullscreen-button"
-              id="relaxFullscreenButton"
-              type="button"
-              aria-pressed="false"
-            >
-              <span data-en="⛶ Full screen">⛶ 最大化</span>
-            </button>
+            <div class="relax-center">
+              <div class="relax-panel content-settings" id="relaxContentPanel">
+                <strong
+                  ><span data-en="Study content">学習内容</span
+                  ><output id="relaxContentCount" aria-live="polite"></output
+                ></strong>
+                <label
+                  ><span data-en="Category">分野</span
+                  ><select id="relaxCategoryFilter">
+                    <option value="all" data-en="All categories">
+                      すべての分野
+                    </option>
+                  </select></label
+                >
+                <label
+                  ><span data-en="Study set">学習対象</span
+                  ><select id="relaxModeFilter">
+                    <option value="all" data-en="All">すべて</option>
+                    <option value="unlearned" data-en="New">未学習</option>
+                    <option value="due" data-en="Due now">復習待ちだけ</option>
+                    <option value="weak" data-en="Needs practice">苦手項目</option>
+                    <option value="favorites" data-en="Favorites">
+                      お気に入り
+                    </option>
+                  </select></label
+                >
+                <label class="content-search"
+                  ><span data-en="Search terms">用語を検索</span
+                  ><input
+                    id="relaxQueryFilter"
+                    type="search"
+                    placeholder="例：ニューラルネット"
+                    autocomplete="off"
+                /></label>
+              </div>
+              <button
+                class="fullscreen-button"
+                id="relaxFullscreenButton"
+                type="button"
+                aria-pressed="false"
+              >
+                <span data-en="⛶ Full screen">⛶ 最大化</span>
+              </button>
+            </div>
             <div class="relax-panel motion-settings" id="relaxMotionPanel">
               <label for="relaxSpeedControl"
                 ><span><span data-en="Speed">スピード</span></span
