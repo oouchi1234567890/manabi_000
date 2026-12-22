@@ -8,6 +8,38 @@
   if (!data || !scheduler || !storage || !positivePhrases) throw new Error("Recall Matrixの初期化に必要なファイルを読み込めませんでした。");
 
   const chosenPhrase = positivePhrases[Math.floor(Math.random() * positivePhrases.length)];
+  const reviewPraise = [
+    "今日もイケてる",
+    "めちゃめちゃイケてる",
+    "かっこいい",
+    "すごい！",
+    "やったね。",
+    "今日もいい日だ",
+    "流石",
+    "一流の流儀",
+    "天才",
+    "秀才",
+    "博士すごい",
+    "今日もキレキレ！",
+    "お見事！",
+    "その集中力、さすが",
+    "ナイスチャレンジ！",
+    "やるじゃん！",
+    "いいペースだね",
+    "頑張る姿が素敵",
+    "また一つ賢くなったね",
+    "その好奇心、最高！",
+    "コツコツの達人",
+    "今日もはなまる！",
+    "勉強熱心だね",
+    "その粘りに拍手！",
+    "一問ずつ進んでてえらい",
+    "いいぞ、その調子！",
+    "学ぶ姿がまぶしい！",
+    "努力の天才だね",
+    "そのやる気に金メダル！",
+    "今日の主役だね！",
+  ];
   const RELAX_DEFAULTS = {
     word: "#51e681",
     accent: "#a9cdb5",
@@ -240,6 +272,11 @@
     if (isRevealed) return;
     isRevealed = true;
     $("#answerArea").hidden = false;
+    const praise = $("#reviewPraise");
+    if (!praise.hidden) {
+      const choices = reviewPraise.filter((phrase) => phrase !== praise.textContent);
+      praise.textContent = choices[Math.floor(Math.random() * choices.length)];
+    }
     $("#ratingPanel").hidden = false;
     $("#revealButton").hidden = true;
     $(".rating[data-rating='unknown']").focus();

@@ -214,9 +214,7 @@
             <span data-en="Show definition">説明を見る</span> <kbd>Space</kbd>
           </button>
           <div class="rating-panel" id="ratingPanel" hidden>
-            <p>
-              <span data-en="Did you remember it?">思い出せましたか？</span>
-            </p>
+            <p id="reviewPraise" aria-live="polite" hidden></p>
             <div class="rating-buttons">
               <button
                 class="rating unknown"
@@ -224,17 +222,17 @@
                 type="button"
               >
                 <span>1</span
-                ><strong><span data-en="Missed it">知らない</span></strong
+                ><strong><span data-en="Again">もう1回</span></strong
                 ><small><span data-en="In 10 min">10分後</span></small>
               </button>
               <button class="rating unsure" data-rating="unsure" type="button">
                 <span>2</span
-                ><strong><span data-en="Unsure">知ってる</span></strong
+                ><strong><span data-en="Got it">覚えた</span></strong
                 ><small><span data-en="Tomorrow">翌日</span></small>
               </button>
               <button class="rating known" data-rating="known" type="button">
                 <span>3</span
-                ><strong><span data-en="Got it">覚えた</span></strong
+                ><strong><span data-en="Nailed it">ばっちり</span></strong
                 ><small><span data-en="In 3+ days">3日後〜</span></small>
               </button>
             </div>

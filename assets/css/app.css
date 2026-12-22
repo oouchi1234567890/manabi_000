@@ -96,7 +96,10 @@ kbd { margin-left: .5rem; padding: .12rem .4rem; color: #1a3a25; border: 1px sol
 .rating > span { justify-self: center; display: grid; width: 1.5rem; aspect-ratio: 1; place-items: center; border: 1px solid currentColor; border-radius: .35rem; font-size: .7rem; }
 .rating strong { min-width: 0; font-size: clamp(.95rem, 1.7vw, 1.15rem); text-align: center; white-space: nowrap; }
 .rating small { color: var(--muted); font-size: clamp(.65rem, 1.2vw, .78rem); white-space: nowrap; }
-.rating.unknown { color: var(--red); }.rating.unsure { color: var(--yellow); }.rating.known { color: var(--green); }
+.rating.unknown { color: var(--muted); }
+.rating.unknown strong { color: #cbaaaa; }
+.rating.unsure { color: var(--yellow); }
+.rating.known { color: var(--green); }
 .rating:hover { border-color: currentColor; transform: translateY(-2px); }
 
 .relax-view { min-height: calc(100vh - 70px); }
