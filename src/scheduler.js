@@ -65,7 +65,7 @@
       .filter((item) => category === "all" || item.category === category)
       .filter((item) => {
         if (!query) return true;
-        return `${item.title} ${item.description}`.normalize("NFKC").toLocaleLowerCase("ja-JP").includes(query);
+        return `${item.title} ${item.description} ${item.titleEn || ""} ${item.descriptionEn || ""}`.normalize("NFKC").toLocaleLowerCase("ja-JP").includes(query);
       })
       .filter((item) => matchesMode(progressById[item.id], mode, now))
       .map((item) => ({ item, priority: rank(progressById[item.id], now), due: progressById[item.id]?.nextReviewAt || "" }))

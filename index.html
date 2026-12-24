@@ -201,6 +201,10 @@
               ☆
             </button>
             <h1 id="studyTitle" tabindex="-1"></h1>
+            <div class="summary-area" id="summaryArea" hidden>
+              <p class="summary-label"><span data-en="Hint">ヒント</span></p>
+              <p id="studySummary"></p>
+            </div>
             <div class="answer-area" id="answerArea" hidden>
               <div class="answer-rule"></div>
               <p id="studyDescription"></p>
@@ -211,7 +215,7 @@
             id="revealButton"
             type="button"
           >
-            <span data-en="Show definition">説明を見る</span> <kbd>Space</kbd>
+            <span id="revealButtonLabel" data-en="Show hint">ヒントを見る</span> <kbd>Space</kbd>
           </button>
           <div class="rating-panel" id="ratingPanel" hidden>
             <p id="reviewPraise" aria-live="polite" hidden></p>
@@ -375,6 +379,7 @@
     <script src="src/data/knowledge.js"></script>
     <script src="src/data/english.js"></script>
     <script src="src/phrases.js"></script>
+    <script src="src/summary.js"></script>
     <script src="src/scheduler.js"></script>
     <script src="src/storage.js"></script>
     <script src="src/app.js"></script>

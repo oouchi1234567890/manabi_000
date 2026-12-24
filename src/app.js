@@ -2,10 +2,12 @@
   "use strict";
 
   const data = globalThis.RecallMatrixKnowledge;
+  const englishData = globalThis.ManabiEnglish;
   const scheduler = globalThis.RecallScheduler;
   const storage = globalThis.RecallStorage;
   const positivePhrases = globalThis.RecallPositivePhrases;
-  if (!data || !scheduler || !storage || !positivePhrases) throw new Error("Recall Matrixの初期化に必要なファイルを読み込めませんでした。");
+  const summaryApi = globalThis.RecallSummary;
+  if (!data || !englishData || !scheduler || !storage || !positivePhrases || !summaryApi) throw new Error("Recall Matrixの初期化に必要なファイルを読み込めませんでした。");
 
   const chosenPhrase = positivePhrases[Math.floor(Math.random() * positivePhrases.length)];
   const reviewPraise = [
@@ -60,6 +62,79 @@
     infrastructure: "ネットワーク・DB・クラウド",
     governance: "法務・倫理・マネジメント",
   };
+  const CATEGORY_LABELS_EN = {
+    ai: "AI / G-Certificate",
+    applied: "Applied IT / Fundamentals",
+    security: "Security",
+    infrastructure: "Networks, DBs, Cloud",
+    governance: "Law, Ethics, Management",
+  };
+  const UI_TEXT = {
+    ja: {
+      speedUnit: "倍",
+      resultCount: (count, chosen) => `${count.toLocaleString("ja-JP")}件中 ${chosen.toLocaleString("ja-JP")}件を学習`,
+      termTotal: (count) => `収録用語 ${count.toLocaleString("ja-JP")}件`,
+      relaxCount: (count) => `${count.toLocaleString("ja-JP")}件`,
+      progress: (reviewed, total, percent) => `${reviewed} / ${total}（${percent}%）`,
+      emptyQueue: "条件に一致する学習項目がありません。条件を変更してください。",
+      sessionDone: "セッションを完了しました。おつかれさまでした。",
+      sessionSaved: "学習位置を保存しました。",
+      favoriteOn: "お気に入りに追加しました。",
+      favoriteOff: "お気に入りから外しました。",
+      favoriteAdd: "お気に入りに追加",
+      favoriteRemove: "お気に入りから外す",
+      hint: "ヒントを見る",
+      answer: "説明を見る",
+      searchPlaceholder: "例：ニューラルネット",
+      relaxEmpty: "この条件に合う用語がありません。学習内容の条件を変えてみてください。",
+      fullscreenFail: "この環境では最大化を開始できませんでした。",
+      fullscreenEnter: "⛶ 最大化",
+      fullscreenExit: "⛶ 元に戻す",
+      resetConfirm: "すべての学習履歴、お気に入り、設定を削除します。この操作は元に戻せません。続けますか？",
+      resetDone: "学習履歴を初期化しました。",
+      recovery: "保存データを読み込めなかったため、新しい状態で開始しました。",
+      home: "ホームへ戻る",
+      nav: "主要操作",
+    },
+    en: {
+      speedUnit: "x",
+      resultCount: (count, chosen) => `${chosen.toLocaleString("en-US")} of ${count.toLocaleString("en-US")} cards`,
+      termTotal: (count) => `${count.toLocaleString("en-US")} terms`,
+      relaxCount: (count) => `${count.toLocaleString("en-US")}`,
+      progress: (reviewed, total, percent) => `${reviewed} / ${total} (${percent}%)`,
+      emptyQueue: "No cards match these filters. Change the conditions and try again.",
+      sessionDone: "Session complete. Nice work.",
+      sessionSaved: "Progress saved.",
+      favoriteOn: "Added to favorites.",
+      favoriteOff: "Removed from favorites.",
+      favoriteAdd: "Add to favorites",
+      favoriteRemove: "Remove from favorites",
+      hint: "Show hint",
+      answer: "Show definition",
+      searchPlaceholder: "e.g. neural network",
+      relaxEmpty: "No terms match these filters. Try changing the study content.",
+      fullscreenFail: "Full screen is not available in this environment.",
+      fullscreenEnter: "⛶ Full screen",
+      fullscreenExit: "⛶ Exit full screen",
+      resetConfirm: "Delete all study history, favorites, and settings? This cannot be undone.",
+      resetDone: "Study history was reset.",
+      recovery: "Saved data could not be read, so a new session was started.",
+      home: "Back to home",
+      nav: "Main actions",
+    },
+  };
+  const reviewPraiseEn = [
+    "Looking sharp today",
+    "Brilliant work",
+    "That's the way",
+    "Excellent",
+    "You got this",
+    "Great focus",
+    "Nice challenge",
+    "Keep it up",
+    "Strong pace",
+    "Well done",
+  ];
 
   function stableHash(value) {
     let hash = 0x811c9dc5;
@@ -71,13 +146,19 @@
   }
 
   const items = Object.entries(data.topicGroups).flatMap(([category, topics]) =>
-    topics.map(([title, description]) => ({
-      id: `${category}:${stableHash(`${category}:${title}`)}`,
-      category,
-      title,
-      description,
-      tags: [],
-    })),
+    topics.map(([title, description]) => {
+      const english = englishData[title];
+      if (!english) throw new Error(`英語データがありません：${title}`);
+      return {
+        id: `${category}:${stableHash(`${category}:${title}`)}`,
+        category,
+        title,
+        description,
+        titleEn: english[0],
+        descriptionEn: english[1],
+        tags: [],
+      };
+    }),
   );
   const itemById = new Map(items.map((item) => [item.id, item]));
   if (itemById.size !== items.length) throw new Error("学習データのIDが重複しています。");
@@ -95,7 +176,9 @@
   let appState = storage.load();
   let sessionItems = [];
   let sessionIndex = 0;
+  let revealStage = 0;
   let isRevealed = false;
+  let language = "ja";
   let toastTimer = null;
   let relaxAnimationId = null;
   let relaxResizeObserver = null;
@@ -104,6 +187,49 @@
 
   $("#homeTitle").textContent = chosenPhrase;
   $("#relaxPhrase").textContent = chosenPhrase;
+
+  function t(key) {
+    return UI_TEXT[language][key];
+  }
+
+  function locale() {
+    return language === "en" ? "en-US" : "ja-JP";
+  }
+
+  function categoryLabel(category) {
+    return (language === "en" ? CATEGORY_LABELS_EN : CATEGORY_LABELS)[category] || category;
+  }
+
+  function localizedItem(item) {
+    if (!item) return item;
+    if (language !== "en") return { title: item.title, description: item.description };
+    return { title: item.titleEn || item.title, description: item.descriptionEn || item.description };
+  }
+
+  function rememberJapaneseCopy() {
+    document.querySelectorAll("[data-en]").forEach((element) => {
+      if (element.dataset.ja == null) element.dataset.ja = element.textContent;
+    });
+  }
+
+  function applyStaticLanguage() {
+    document.documentElement.lang = language === "en" ? "en" : "ja";
+    document.querySelectorAll("[data-en]").forEach((element) => {
+      const next = language === "en" ? element.dataset.en : element.dataset.ja;
+      if (next != null) element.textContent = next;
+    });
+    $("#languageButton").textContent = language === "en" ? "JA" : "EN";
+    $("#languageButton").lang = language === "en" ? "ja" : "en";
+    $("#homeButton").setAttribute("aria-label", t("home"));
+    document.querySelector("nav[aria-label]")?.setAttribute("aria-label", t("nav"));
+    $("#queryFilter").placeholder = t("searchPlaceholder");
+    $("#relaxQueryFilter").placeholder = t("searchPlaceholder");
+    const fullscreenActive = document.fullscreenElement === $("#matrixShell");
+    $("#relaxFullscreenButton").textContent = fullscreenActive ? t("fullscreenExit") : t("fullscreenEnter");
+    document.querySelectorAll("#categoryFilter option[value], #relaxCategoryFilter option[value]").forEach((option) => {
+      if (option.value !== "all") option.textContent = categoryLabel(option.value);
+    });
+  }
 
   function getRelaxSettings() {
     return { ...RELAX_DEFAULTS, ...(appState.settings.relax || {}) };
@@ -123,7 +249,7 @@
     $("#relaxBackgroundColor").value = settings.background;
     $("#relaxCardColor").value = settings.card;
     $("#relaxSpeedControl").value = String(settings.speed);
-    $("#relaxSpeedValue").textContent = `${Number(settings.speed).toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}倍`;
+    $("#relaxSpeedValue").textContent = `${Number(settings.speed).toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}${t("speedUnit")}`;
     $("#relaxFontControl").value = String(settings.font);
     $("#relaxFontValue").textContent = `${settings.font}%`;
     $("#relaxCategoryFilter").value = settings.category;
@@ -181,16 +307,16 @@
   function updateResultCount() {
     const count = filteredItems().length;
     const chosen = limitFilter.value === "all" ? count : Math.min(count, Number(limitFilter.value));
-    $("#resultCount").textContent = `${count.toLocaleString("ja-JP")}件中 ${chosen.toLocaleString("ja-JP")}件を学習`;
+    $("#resultCount").textContent = t("resultCount")(count, chosen);
   }
 
   function renderDashboard() {
     const summary = storage.summary(appState);
-    $("#todayCount").textContent = summary.todayReviewed.toLocaleString("ja-JP");
+    $("#todayCount").textContent = summary.todayReviewed.toLocaleString(locale());
     $("#masteryRate").textContent = summary.masteryRate;
     $("#streakDays").textContent = summary.streakDays;
-    $("#dueCount").textContent = items.filter((item) => scheduler.isDue(appState.items[item.id])).length.toLocaleString("ja-JP");
-    $("#termTotal").textContent = `収録用語 ${items.length.toLocaleString("ja-JP")}件`;
+    $("#dueCount").textContent = items.filter((item) => scheduler.isDue(appState.items[item.id])).length.toLocaleString(locale());
+    $("#termTotal").textContent = t("termTotal")(items.length);
 
     const progressRoot = $("#categoryProgress");
     progressRoot.replaceChildren();
@@ -201,14 +327,14 @@
       const row = document.createElement("div");
       row.className = "category-row";
       const label = document.createElement("p");
-      label.textContent = CATEGORY_LABELS[category] || category;
+      label.textContent = categoryLabel(category);
       const track = document.createElement("div");
       track.className = "progress-track";
       const bar = document.createElement("span");
       bar.style.width = `${percent}%`;
       track.append(bar);
       const value = document.createElement("small");
-      value.textContent = `${reviewed} / ${categoryItems.length}（${percent}%）`;
+      value.textContent = t("progress")(reviewed, categoryItems.length, percent);
       row.append(label, track, value);
       progressRoot.append(row);
     }
@@ -233,7 +359,7 @@
     sessionItems = scheduler.buildQueue(items, appState.items, filters, new Date());
     sessionIndex = 0;
     if (!sessionItems.length) {
-      showToast("条件に一致する学習項目がありません。条件を変更してください。");
+      showToast(t("emptyQueue"));
       showView(homeView);
       return;
     }
@@ -256,14 +382,19 @@
   function renderStudyCard() {
     const item = sessionItems[sessionIndex];
     if (!item) return finishSession();
+    revealStage = 0;
     isRevealed = false;
-    $("#studyCategory").textContent = CATEGORY_LABELS[item.category] || item.category;
-    $("#studyTitle").textContent = item.title;
-    $("#studyDescription").textContent = item.description;
+    const shown = localizedItem(item);
+    $("#studyCategory").textContent = categoryLabel(item.category);
+    $("#studyTitle").textContent = shown.title;
+    $("#studySummary").textContent = summaryApi.hintFromDescription(shown.description, language);
+    $("#studyDescription").textContent = shown.description;
+    $("#summaryArea").hidden = true;
     $("#answerArea").hidden = true;
     $("#ratingPanel").hidden = true;
     $("#reviewPraise").hidden = true;
     $("#revealButton").hidden = false;
+    setRevealButtonLabel("summary");
     $("#sessionProgressText").textContent = `${sessionIndex + 1} / ${sessionItems.length}`;
     $("#sessionProgressBar").style.width = `${((sessionIndex + 1) / sessionItems.length) * 100}%`;
     $("#previousButton").disabled = sessionIndex === 0;
@@ -271,17 +402,46 @@
     const favoriteButton = $("#favoriteButton");
     favoriteButton.textContent = favorite ? "★" : "☆";
     favoriteButton.setAttribute("aria-pressed", String(favorite));
-    favoriteButton.setAttribute("aria-label", favorite ? "お気に入りから外す" : "お気に入りに追加");
+    favoriteButton.setAttribute("aria-label", favorite ? t("favoriteRemove") : t("favoriteAdd"));
     $("#studyTitle").focus({ preventScroll: true });
   }
 
+  function setRevealButtonLabel(stage) {
+    const label = $("#revealButtonLabel");
+    if (stage === "answer") {
+      label.dataset.en = "Show definition";
+      label.dataset.ja = "説明を見る";
+      label.textContent = t("answer");
+      return;
+    }
+    label.dataset.en = "Show hint";
+    label.dataset.ja = "ヒントを見る";
+    label.textContent = t("hint");
+  }
+
+  function showSummary() {
+    if (revealStage !== 0) return;
+    revealStage = 1;
+    $("#summaryArea").hidden = false;
+    setRevealButtonLabel("answer");
+    $("#revealButton").focus({ preventScroll: true });
+  }
+
+  function advanceReveal() {
+    if (revealStage === 0) showSummary();
+    else if (revealStage === 1) revealAnswer();
+  }
+
   function revealAnswer() {
-    if (isRevealed) return;
+    if (revealStage !== 1 || isRevealed) return;
+    revealStage = 2;
     isRevealed = true;
+    $("#summaryArea").hidden = true;
     $("#answerArea").hidden = false;
     const praise = $("#reviewPraise");
-    const choices = reviewPraise.filter((phrase) => phrase !== praise.textContent);
-    praise.textContent = choices[Math.floor(Math.random() * choices.length)] || reviewPraise[0];
+    const praisePool = language === "en" ? reviewPraiseEn : reviewPraise;
+    const choices = praisePool.filter((phrase) => phrase !== praise.textContent);
+    praise.textContent = choices[Math.floor(Math.random() * choices.length)] || praisePool[0];
     praise.hidden = false;
     $("#ratingPanel").hidden = false;
     $("#revealButton").hidden = true;
@@ -304,14 +464,14 @@
     storage.save(appState);
     renderDashboard();
     showView(homeView);
-    showToast("セッションを完了しました。おつかれさまでした。");
+    showToast(t("sessionDone"));
   }
 
   function leaveSession() {
     persistSession();
     renderDashboard();
     showView(homeView);
-    showToast("学習位置を保存しました。");
+    showToast(t("sessionSaved"));
   }
 
   function toggleCurrentFavorite() {
@@ -321,8 +481,8 @@
     storage.save(appState);
     $("#favoriteButton").textContent = active ? "★" : "☆";
     $("#favoriteButton").setAttribute("aria-pressed", String(active));
-    $("#favoriteButton").setAttribute("aria-label", active ? "お気に入りから外す" : "お気に入りに追加");
-    showToast(active ? "お気に入りに追加しました。" : "お気に入りから外しました。");
+    $("#favoriteButton").setAttribute("aria-label", active ? t("favoriteRemove") : t("favoriteAdd"));
+    showToast(active ? t("favoriteOn") : t("favoriteOff"));
   }
 
   function stopRelaxCards() {
@@ -498,11 +658,11 @@
     stage.replaceChildren();
     let layout = getRelaxLayout(stage);
     const pool = relaxContentItems();
-    $("#relaxContentCount").textContent = `${pool.length.toLocaleString("ja-JP")}件`;
+    $("#relaxContentCount").textContent = t("relaxCount")(pool.length);
     if (!pool.length) {
       const empty = document.createElement("p");
       empty.className = "relax-empty";
-      empty.textContent = "この条件に合う用語がありません。学習内容の条件を変えてみてください。";
+      empty.textContent = t("relaxEmpty");
       stage.append(empty);
       return;
     }
@@ -513,10 +673,11 @@
       const card = document.createElement("article");
       card.className = "flow-card";
       card.tabIndex = 0;
+      const shown = localizedItem(item);
       const title = document.createElement("strong");
-      title.textContent = item.title;
+      title.textContent = shown.title;
       const description = document.createElement("p");
-      description.textContent = item.description;
+      description.textContent = shown.description;
       card.append(title, description);
       stage.append(card);
       const lane = index % layout.laneCount;
@@ -608,7 +769,7 @@
           card.manualPaused = false;
           card.permanentBoost = false;
           card.element.classList.remove("is-paused", "is-permanent-boost", "is-pushed");
-          const nextItem = pool[Math.floor(Math.random() * pool.length)];
+          const nextItem = localizedItem(pool[Math.floor(Math.random() * pool.length)]);
           card.element.querySelector("strong").textContent = nextItem.title;
           card.element.querySelector("p").textContent = nextItem.description;
         }
@@ -639,14 +800,14 @@
   Object.entries(CATEGORY_LABELS).forEach(([value, label]) => {
     const option = document.createElement("option");
     option.value = value;
-    option.textContent = label;
+    option.textContent = categoryLabel(value);
     categoryFilter.append(option);
   });
 
   $("#studyForm").addEventListener("submit", (event) => { event.preventDefault(); startSession(); });
   $("#startQuickButton").addEventListener("click", () => startSession(currentFilters()));
   continueButton.addEventListener("click", continueSession);
-  $("#revealButton").addEventListener("click", revealAnswer);
+  $("#revealButton").addEventListener("click", advanceReveal);
   $("#ratingPanel").addEventListener("click", (event) => {
     const button = event.target.closest("[data-rating]");
     if (button) rateCurrent(button.dataset.rating);
@@ -683,7 +844,7 @@
   Object.entries(CATEGORY_LABELS).forEach(([value, label]) => {
     const option = document.createElement("option");
     option.value = value;
-    option.textContent = label;
+    option.textContent = categoryLabel(value);
     $("#relaxCategoryFilter").append(option);
   });
   function updateRelaxContent(name, value) {
@@ -710,7 +871,7 @@
       if (document.fullscreenElement === shell) await document.exitFullscreen();
       else if (shell.requestFullscreen) await shell.requestFullscreen();
     } catch (_) {
-      showToast("この環境では最大化を開始できませんでした。");
+      showToast(t("fullscreenFail"));
     }
   });
   const RELAX_CONTROLS_HIDE_MS = 2000;
@@ -744,7 +905,7 @@
   document.addEventListener("fullscreenchange", () => {
     const active = relaxFullscreenActive();
     const button = $("#relaxFullscreenButton");
-    button.textContent = active ? "⛶ 元に戻す" : "⛶ 最大化";
+    button.textContent = active ? t("fullscreenExit") : t("fullscreenEnter");
     button.setAttribute("aria-pressed", String(active));
     if (active) revealRelaxControls();
     else {
@@ -755,18 +916,21 @@
   [categoryFilter, modeFilter, limitFilter].forEach((element) => element.addEventListener("change", updateResultCount));
   queryFilter.addEventListener("input", updateResultCount);
   $("#resetButton").addEventListener("click", () => {
-    if (!confirm("すべての学習履歴、お気に入り、設定を削除します。この操作は元に戻せません。続けますか？")) return;
+    if (!confirm(t("resetConfirm"))) return;
+    const keptLanguage = language;
     appState = storage.reset();
+    appState.settings.language = keptLanguage;
+    storage.save(appState);
     applyRelaxSettings();
     applyStudyFontSetting();
     renderDashboard();
     showView(homeView);
-    showToast("学習履歴を初期化しました。");
+    showToast(t("resetDone"));
   });
 
   document.addEventListener("keydown", (event) => {
     if (studyView.hidden || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.code === "Space" && !isRevealed) { event.preventDefault(); revealAnswer(); }
+    if (event.code === "Space" && revealStage < 2) { event.preventDefault(); advanceReveal(); }
     if (isRevealed && ["1", "2", "3"].includes(event.key)) {
       rateCurrent({ "1": "unknown", "2": "unsure", "3": "known" }[event.key]);
     }
@@ -774,8 +938,31 @@
     if (event.key === "Escape") leaveSession();
   });
 
-  if (appState.recoveryWarning) showToast(appState.recoveryWarning);
-  applyRelaxSettings();
-  applyStudyFontSetting();
-  renderDashboard();
+  function refreshLocalizedView() {
+    applyStaticLanguage();
+    applyRelaxSettings();
+    applyStudyFontSetting();
+    renderDashboard();
+    if (!studyView.hidden && sessionItems.length) {
+      const stage = revealStage;
+      renderStudyCard();
+      if (stage >= 1) showSummary();
+      if (stage >= 2) revealAnswer();
+    }
+    if (!relaxView.hidden) renderRelaxCards();
+  }
+
+  function setLanguage(nextLanguage) {
+    language = nextLanguage === "en" ? "en" : "ja";
+    appState.settings.language = language;
+    storage.save(appState);
+    refreshLocalizedView();
+  }
+
+  rememberJapaneseCopy();
+  $("#languageButton").addEventListener("click", () => setLanguage(language === "en" ? "ja" : "en"));
+
+  language = appState.settings.language === "en" ? "en" : "ja";
+  if (appState.recoveryWarning) showToast(language === "en" ? t("recovery") : appState.recoveryWarning);
+  refreshLocalizedView();
 })();

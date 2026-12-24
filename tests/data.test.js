@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const data = require("../src/data/knowledge.js");
+const english = require("../src/data/english.js");
 
 function stableHash(value) {
   let hash = 0x811c9dc5;
@@ -28,4 +29,15 @@ test("生成される学習IDが重複しない", () => {
     topics.map(([title]) => `${category}:${stableHash(`${category}:${title}`)}`),
   );
   assert.equal(new Set(ids).size, ids.length);
+});
+
+test("日本語780件すべてに英語の用語と説明がある", () => {
+  const titles = Object.values(data.topicGroups).flat().map(([title]) => title);
+  assert.equal(titles.length, 780);
+  assert.equal(Object.keys(english).length, 780);
+  for (const title of titles) {
+    assert.ok(Array.isArray(english[title]), title);
+    assert.ok(String(english[title][0] || "").trim(), title);
+    assert.ok(String(english[title][1] || "").trim(), title);
+  }
 });

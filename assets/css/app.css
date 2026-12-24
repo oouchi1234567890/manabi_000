@@ -84,6 +84,9 @@ select, input { width: 100%; min-height: 46px; padding: .7rem .8rem; color: var(
 .recall-card { position: relative; display: grid; min-height: 340px; padding: clamp(2rem, 7vw, 4.5rem); place-content: center; border: 1px solid #3b6b4d; border-radius: 1.5rem; background: radial-gradient(circle at 50% 0%, rgba(81, 230, 129, .11), transparent 45%), var(--surface); box-shadow: var(--shadow); }
 .recall-card h1 { font-size: clamp(.75rem, min(var(--study-term-font-size), 11vw), 7.05rem); }
 .favorite-button { position: absolute; top: 1rem; right: 1rem; width: 44px; height: 44px; padding: 0; color: var(--yellow); border: 1px solid var(--line); border-radius: 50%; background: rgba(7, 18, 13, .7); font-size: 1.55rem; cursor: pointer; }
+.summary-area { margin-top: 1.6rem; }
+.summary-label { margin: 0 0 .45rem; color: var(--green); font-size: .78rem; font-weight: 800; letter-spacing: .12em; }
+.summary-area p#studySummary { margin: 0; color: #e7f8ec; font-size: clamp(1.02rem, 2.3vw, 1.28rem); line-height: 1.7; }
 .answer-area { margin-top: 2rem; }
 .answer-rule { width: 80px; height: 2px; margin: 0 auto 1.4rem; background: var(--green); }
 .answer-area p { margin: 0; color: #d7eadc; font-size: clamp(1rem, 2.4vw, 1.3rem); line-height: 1.8; }
@@ -136,15 +139,18 @@ kbd { margin-left: .5rem; padding: .12rem .4rem; color: #1a3a25; border: 1px sol
 .flow-card.is-dragging { z-index: 10; cursor: grabbing; border-color: var(--yellow); box-shadow: 0 22px 48px rgba(0, 0, 0, .5), 0 0 0 2px rgba(244, 201, 93, .2); filter: brightness(1.14); }
 .flow-card.is-paused { border-color: #9fb3a5; filter: saturate(.55); }
 .flow-card.is-paused::after { content: "停止中"; position: absolute; top: .45rem; right: .55rem; color: var(--muted); font-size: .64rem; }
+html[lang="en"] .flow-card.is-paused::after { content: "Paused"; }
 .flow-card.is-permanent-boost { border-color: var(--yellow); box-shadow: 0 0 0 2px rgba(244, 201, 93, .2), 0 16px 36px rgba(244, 201, 93, .12); }
 .flow-card.is-pushed { border-color: #ff9c5b; box-shadow: 0 0 0 2px rgba(255, 156, 91, .18), 0 18px 40px rgba(255, 110, 50, .14); }
 .matrix-stage::after { content: "ドラッグで押す　クリックで停止　ダブルクリックで加速"; position: absolute; right: .7rem; bottom: .6rem; z-index: 5; padding: .35rem .55rem; color: rgba(202, 235, 212, .65); border-radius: .45rem; background: rgba(3, 10, 6, .72); font-size: .68rem; pointer-events: none; }
+html[lang="en"] .matrix-stage::after { content: "Drag to push   Click to pause   Double-click to boost"; }
 .matrix-stage.reduced-motion { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); align-content: start; gap: .75rem; padding: .75rem; overflow: auto; }
 .matrix-stage.reduced-motion .flow-card { position: relative; width: auto !important; transform: none !important; }
 .matrix-shell:fullscreen { width: 100vw; height: 100vh; padding: 14px; overflow: hidden; background: var(--relax-bg); }
 .matrix-shell:fullscreen .relax-control-deck { position: absolute; top: 14px; right: 14px; left: 14px; z-index: 20; margin: 0; transition: opacity .35s ease, transform .35s ease; }
 .matrix-shell:fullscreen.controls-hidden .relax-control-deck { opacity: 0; transform: translateY(-110%); pointer-events: none; }
 .matrix-shell:fullscreen.controls-hidden::before { content: "▼ 上端に触れると設定を表示"; position: absolute; top: 0; left: 50%; z-index: 20; padding: .2rem .7rem; color: rgba(202, 235, 212, .55); border-radius: 0 0 .5rem .5rem; background: rgba(3, 10, 6, .7); font-size: .68rem; transform: translateX(-50%); pointer-events: none; }
+html[lang="en"] .matrix-shell:fullscreen.controls-hidden::before { content: "▼ Touch the top edge to show settings"; }
 .matrix-shell:fullscreen .matrix-stage { position: absolute; top: 14px; right: 14px; bottom: 14px; left: 14px; width: auto; height: auto; min-height: 0; margin: 0; border-radius: 1rem; }
 
 .toast { position: fixed; right: 1rem; bottom: 1rem; z-index: 50; max-width: min(420px, calc(100% - 2rem)); padding: .9rem 1rem; color: var(--text); border: 1px solid var(--line); border-radius: .75rem; background: #13271c; box-shadow: var(--shadow); }
@@ -192,4 +198,5 @@ footer { padding: 2rem 1rem; color: var(--muted); text-align: center; font-size:
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
   .matrix-stage::after { content: "動きを減らす設定により一覧表示中"; }
+  html[lang="en"] .matrix-stage::after { content: "Shown as a list because reduced motion is on"; }
 }
