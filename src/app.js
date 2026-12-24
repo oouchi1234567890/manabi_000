@@ -262,6 +262,7 @@
     $("#studyDescription").textContent = item.description;
     $("#answerArea").hidden = true;
     $("#ratingPanel").hidden = true;
+    $("#reviewPraise").hidden = true;
     $("#revealButton").hidden = false;
     $("#sessionProgressText").textContent = `${sessionIndex + 1} / ${sessionItems.length}`;
     $("#sessionProgressBar").style.width = `${((sessionIndex + 1) / sessionItems.length) * 100}%`;
@@ -279,10 +280,9 @@
     isRevealed = true;
     $("#answerArea").hidden = false;
     const praise = $("#reviewPraise");
-    if (!praise.hidden) {
-      const choices = reviewPraise.filter((phrase) => phrase !== praise.textContent);
-      praise.textContent = choices[Math.floor(Math.random() * choices.length)];
-    }
+    const choices = reviewPraise.filter((phrase) => phrase !== praise.textContent);
+    praise.textContent = choices[Math.floor(Math.random() * choices.length)] || reviewPraise[0];
+    praise.hidden = false;
     $("#ratingPanel").hidden = false;
     $("#revealButton").hidden = true;
     $(".rating[data-rating='unknown']").focus();
