@@ -452,6 +452,7 @@
   function showView(view) {
     if (view !== relaxView) stopRelaxCards();
     [homeView, studyView, relaxView].forEach((candidate) => { candidate.hidden = candidate !== view; });
+    $(".site-header").hidden = view === studyView;
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 

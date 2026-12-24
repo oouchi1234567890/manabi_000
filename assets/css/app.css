@@ -520,8 +520,9 @@ footer { padding: 2rem 1rem; color: var(--muted); text-align: center; font-size:
   .form-submit { grid-column: 1 / -1; }
 }
 @media (max-width: 680px) {
-  .site-header { align-items: flex-start; }
-  .site-header nav { display: grid; justify-items: end; }
+  .site-header { flex-wrap: wrap; align-items: center; gap: .4rem .55rem; padding-block: .55rem; }
+  .site-header nav { display: flex; flex: 1 1 100%; flex-wrap: wrap; justify-content: stretch; gap: .35rem; }
+  .site-header .ghost-button { flex: 1 1 calc(50% - .35rem); min-height: 40px; padding: .35rem .45rem; font-size: .76rem; }
   .stats-grid { grid-template-columns: 1fr 1fr; }
   .filter-grid { grid-template-columns: 1fr; }
   .search-field, .form-submit { grid-column: auto; }
