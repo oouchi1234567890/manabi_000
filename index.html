@@ -4,11 +4,27 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#07120d" />
+    <script>
+      try {
+        const saved = JSON.parse(localStorage.getItem("recall-matrix.state.v1") || "null");
+        if (saved && saved.settings && saved.settings.theme === "light") {
+          document.documentElement.dataset.theme = "light";
+        }
+        const accent = saved && saved.settings && saved.settings.textColor;
+        if (accent && accent !== "green") document.documentElement.dataset.accent = accent;
+      } catch (_) {}
+    </script>
     <meta
       name="description"
       content="能動的想起と間隔反復で情報処理・AI用語を学ぶアプリ"
     />
     <title>manabi_000</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&family=Noto+Sans+JP:wght@400;500;700;800;900&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="assets/css/app.css" />
   </head>
   <body>
@@ -34,6 +50,14 @@
         >
           EN
         </button>
+        <button
+          id="themeButton"
+          type="button"
+          class="ghost-button"
+          aria-label="ホワイトモードに切り替え"
+        >
+          <span data-en="White">ホワイト</span>
+        </button>
         <button class="ghost-button" id="relaxNavButton" type="button">
           <span data-en="Relax mode">リラックス学習</span>
         </button>
@@ -46,6 +70,16 @@
     <main id="main">
       <section class="view home-view" id="homeView" aria-labelledby="homeTitle">
         <div class="hero">
+          <div class="text-color-picker" id="textColorPicker" role="group" aria-label="文字色">
+            <span class="text-color-label"><span data-en="Text color">文字色</span></span>
+            <button class="text-color-swatch" type="button" data-text-color="blue" aria-label="青" aria-pressed="false"></button>
+            <button class="text-color-swatch" type="button" data-text-color="green" aria-label="緑" aria-pressed="true"></button>
+            <button class="text-color-swatch" type="button" data-text-color="yellow" aria-label="黄色" aria-pressed="false"></button>
+            <button class="text-color-swatch" type="button" data-text-color="pink" aria-label="ピンク" aria-pressed="false"></button>
+            <button class="text-color-swatch" type="button" data-text-color="red" aria-label="赤" aria-pressed="false"></button>
+            <button class="text-color-swatch" type="button" data-text-color="white" aria-label="白" aria-pressed="false"></button>
+            <button class="text-color-swatch" type="button" data-text-color="black" aria-label="黒" aria-pressed="false"></button>
+          </div>
           <p class="eyebrow">ACTIVE RECALL × SPACED REPETITION</p>
           <h1 id="homeTitle">今日もいいね</h1>
           <p>
