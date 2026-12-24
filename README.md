@@ -39,8 +39,8 @@ GitHub Pages で公開しています。インストール不要で、パソコ�
 - 今日の学習数、習得率、復習待ち、連続学習日数
 - マトリックス風のリラックス学習
 
-- [設計書](docs/DESIGN.md)
-- [再開手順](docs/RESUME.md)
+- [設計書](docs/DESIGN.md)（[English](docs/DESIGN.en.md)）
+- [再開手順](docs/RESUME.md)（[English](docs/RESUME.en.md)）
 
 ## 起動方法
 

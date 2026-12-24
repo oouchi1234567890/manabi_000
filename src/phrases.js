@@ -4,7 +4,7 @@
   if (root) root.RecallPositivePhrases = phrases;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
-  return [
+  const ja = [
     "今日もいいね",
     "一歩前進",
     "続けてえらい",
@@ -36,5 +36,37 @@
     "今日も冴えてる",
     "さあ始めよう",
   ];
+  ja.en = [
+    "Looking good today",
+    "One step forward",
+    "Keep it going",
+    "Growing today",
+    "Stack it up",
+    "Learning shines",
+    "That's the way",
+    "Glad you're here",
+    "Moving forward",
+    "Consistency wins",
+    "Challenge today",
+    "Good day to learn",
+    "Getting stronger",
+    "Great progress",
+    "Knowledge grows",
+    "Nice work today",
+    "Small steps count",
+    "One step ahead",
+    "Enjoy learning",
+    "Grow from here",
+    "Build on today",
+    "Level yourself up",
+    "Good flow",
+    "Take it steady",
+    "Ahead of yesterday",
+    "Today's harvest",
+    "Keep learning",
+    "One step at a time",
+    "Sharp as ever",
+    "Let's begin",
+  ];
+  return ja;
 });
-

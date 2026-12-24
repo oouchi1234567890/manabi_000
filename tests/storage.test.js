@@ -26,6 +26,37 @@ test("破損データは退避して初期状態へ戻す", () => {
   assert.equal([...storage.values.keys()].some((key) => key.includes(".corrupt.")), true);
 });
 
+test("完了した学習のカード並びを再読込できる", () => {
+  const storage = new MemoryStorage();
+  const state = storageApi.freshState();
+  state.lastCompletedSession = { queueIds: ["ai:one", "ai:two"], filters: { limit: "10" }, completedAt: "2026-12-24T00:00:00.000Z" };
+  storageApi.save(state, storage);
+  assert.deepEqual(storageApi.load(storage).lastCompletedSession.queueIds, ["ai:one", "ai:two"]);
+});
+
+test("古い保存処理でも完了した学習の記録を残す", () => {
+  const storage = new MemoryStorage();
+  const completed = storageApi.freshState();
+  completed.lastCompletedSession = { queueIds: ["ai:one"], filters: { limit: "10" }, completedAt: "2026-12-24T00:00:00.000Z" };
+  storageApi.save(completed, storage);
+  const stale = storageApi.freshState();
+  stale.lastSession = { queueIds: ["ai:two"], index: 0 };
+  delete stale.lastCompletedSession;
+  storageApi.save(stale, storage);
+  assert.deepEqual(storageApi.load(storage).lastCompletedSession.queueIds, ["ai:one"]);
+});
+
+test("テーマと文字色を保存して再読込できる", () => {
+  const storage = new MemoryStorage();
+  const state = storageApi.freshState();
+  state.settings.theme = "dark";
+  state.settings.textColor = "blue";
+  storageApi.save(state, storage);
+  const loaded = storageApi.load(storage);
+  assert.equal(loaded.settings.theme, "dark");
+  assert.equal(loaded.settings.textColor, "blue");
+});
+
 test("学習数・習得率・連続日数を集計する", () => {
   const storage = new MemoryStorage();
   const state = storageApi.freshState();

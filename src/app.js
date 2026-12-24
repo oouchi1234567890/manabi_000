@@ -9,7 +9,9 @@
   const summaryApi = globalThis.RecallSummary;
   if (!data || !englishData || !scheduler || !storage || !positivePhrases || !summaryApi) throw new Error("Recall Matrixの初期化に必要なファイルを読み込めませんでした。");
 
-  const chosenPhrase = positivePhrases[Math.floor(Math.random() * positivePhrases.length)];
+  const phraseIndex = Math.floor(Math.random() * positivePhrases.length);
+  const chosenPhrase = positivePhrases[phraseIndex];
+  const chosenPhraseEn = (positivePhrases.en && positivePhrases.en[phraseIndex]) || chosenPhrase;
   const reviewPraise = [
     "今日もイケてる",
     "めちゃめちゃイケてる",
@@ -42,22 +44,32 @@
     "そのやる気に金メダル！",
     "今日の主役だね！",
   ];
-  const RELAX_DARK_COLORS = {
-    word: "#51e681",
-    accent: "#a9cdb5",
-    background: "#030a06",
-    card: "#07190e",
+  const RELAX_DARK_PALETTES = {
+    green: { word: "#51e681", accent: "#a9cdb5", background: "#030a06", card: "#07190e" },
+    blue: { word: "#6eb6ff", accent: "#b7d4f0", background: "#040910", card: "#0a1622" },
+    yellow: { word: "#f0d15a", accent: "#e6d59a", background: "#0c0a04", card: "#1a1608" },
+    pink: { word: "#ff8ec4", accent: "#f0bdd6", background: "#0c0509", card: "#1a0c14" },
+    red: { word: "#ff8a8a", accent: "#f0bcbc", background: "#0c0505", card: "#1a0c0c" },
+    white: { word: "#f2f2f2", accent: "#cfcfcf", background: "#0a0a0a", card: "#161616" },
+    black: { word: "#e6e6e6", accent: "#c4c4c4", background: "#0a0a0a", card: "#161616" },
   };
-  const RELAX_LIGHT_COLORS = {
-    word: "#147a3a",
-    accent: "#3d5c48",
-    background: "#f4fbf6",
-    card: "#ffffff",
+  const RELAX_LIGHT_PALETTES = {
+    green: { word: "#147a3a", accent: "#3d5c48", background: "#f4fbf6", card: "#ffffff" },
+    blue: { word: "#1d6fb8", accent: "#3d5d78", background: "#f4f8fc", card: "#ffffff" },
+    yellow: { word: "#8a6a08", accent: "#6b5a1a", background: "#fbf8ee", card: "#ffffff" },
+    pink: { word: "#b43370", accent: "#7a4560", background: "#fdf6fa", card: "#ffffff" },
+    red: { word: "#b43333", accent: "#7a3a3a", background: "#fdf6f6", card: "#ffffff" },
+    white: { word: "#2b2b2b", accent: "#555555", background: "#f7f7f7", card: "#ffffff" },
+    black: { word: "#1a1a1a", accent: "#4a4a4a", background: "#f7f7f7", card: "#ffffff" },
   };
+  const RELAX_DARK_COLORS = RELAX_DARK_PALETTES.green;
+  const RELAX_LIGHT_COLORS = RELAX_LIGHT_PALETTES.black;
+  const RELAX_BUILT_IN_PALETTES = [...Object.values(RELAX_DARK_PALETTES), ...Object.values(RELAX_LIGHT_PALETTES)];
   const RELAX_DEFAULTS = {
-    ...RELAX_DARK_COLORS,
+    ...RELAX_LIGHT_COLORS,
     speed: 1,
     font: 100,
+    density: 4,
     category: "all",
     mode: "all",
     query: "",
@@ -82,6 +94,7 @@
   const UI_TEXT = {
     ja: {
       speedUnit: "倍",
+      densityUnit: "枚",
       resultCount: (count, chosen) => `${count.toLocaleString("ja-JP")}件中 ${chosen.toLocaleString("ja-JP")}件を学習`,
       termTotal: (count) => `収録用語 ${count.toLocaleString("ja-JP")}件`,
       relaxCount: (count) => `${count.toLocaleString("ja-JP")}件`,
@@ -89,6 +102,7 @@
       emptyQueue: "条件に一致する学習項目がありません。条件を変更してください。",
       sessionDone: "セッションを完了しました。おつかれさまでした。",
       sessionSaved: "学習位置を保存しました。",
+      repeatMissing: "前回と同じ学習の記録がありません。先に1回学習を終えてください。",
       favoriteOn: "お気に入りに追加しました。",
       favoriteOff: "お気に入りから外しました。",
       favoriteAdd: "お気に入りに追加",
@@ -120,6 +134,7 @@
     },
     en: {
       speedUnit: "x",
+      densityUnit: "",
       resultCount: (count, chosen) => `${chosen.toLocaleString("en-US")} of ${count.toLocaleString("en-US")} cards`,
       termTotal: (count) => `${count.toLocaleString("en-US")} terms`,
       relaxCount: (count) => `${count.toLocaleString("en-US")}`,
@@ -127,6 +142,7 @@
       emptyQueue: "No cards match these filters. Change the conditions and try again.",
       sessionDone: "Session complete. Nice work.",
       sessionSaved: "Progress saved.",
+      repeatMissing: "No completed session is saved yet. Finish one session first.",
       favoriteOn: "Added to favorites.",
       favoriteOff: "Removed from favorites.",
       favoriteAdd: "Add to favorites",
@@ -206,6 +222,7 @@
   const limitFilter = $("#limitFilter");
   const queryFilter = $("#queryFilter");
   const continueButton = $("#continueButton");
+  const repeatLastButton = $("#repeatLastButton");
   const toast = $("#toast");
   let appState = storage.load();
   let sessionItems = [];
@@ -213,16 +230,21 @@
   let revealStage = 0;
   let isRevealed = false;
   let language = "ja";
-  let theme = "dark";
-  let textColor = "green";
+  let theme = "light";
+  let textColor = "black";
   let toastTimer = null;
   let relaxAnimationId = null;
   let relaxResizeObserver = null;
   let relaxCards = [];
   let relaxSpeedMultiplier = RELAX_DEFAULTS.speed;
 
-  $("#homeTitle").textContent = chosenPhrase;
-  $("#relaxPhrase").textContent = chosenPhrase;
+  function applyHeroPhrase() {
+    const phrase = language === "en" ? chosenPhraseEn : chosenPhrase;
+    $("#homeTitle").textContent = phrase;
+    $("#relaxPhrase").textContent = phrase;
+  }
+
+  applyHeroPhrase();
 
   function t(key) {
     return UI_TEXT[language][key];
@@ -258,8 +280,9 @@
     $("#languageButton").lang = language === "en" ? "ja" : "en";
     updateThemeButton();
     updateTextColorPicker();
+    applyHeroPhrase();
     $("#homeButton").setAttribute("aria-label", t("home"));
-    $("#textColorPicker").setAttribute("aria-label", t("textColor"));
+    document.querySelectorAll(".text-color-picker").forEach((picker) => picker.setAttribute("aria-label", t("textColor")));
     document.querySelector("nav[aria-label]")?.setAttribute("aria-label", t("nav"));
     $("#queryFilter").placeholder = t("searchPlaceholder");
     $("#relaxQueryFilter").placeholder = t("searchPlaceholder");
@@ -270,8 +293,13 @@
     });
   }
 
+  function accentRelaxColors(themeName = theme, colorName = textColor) {
+    const palettes = themeName === "light" ? RELAX_LIGHT_PALETTES : RELAX_DARK_PALETTES;
+    return palettes[colorName] || palettes.black;
+  }
+
   function themeRelaxColors(themeName = theme) {
-    return themeName === "light" ? RELAX_LIGHT_COLORS : RELAX_DARK_COLORS;
+    return accentRelaxColors(themeName, textColor);
   }
 
   function sameRelaxColors(settings, palette) {
@@ -279,7 +307,17 @@
   }
 
   function usingDefaultRelaxColors(settings) {
-    return !appState.settings.relax || sameRelaxColors(settings, RELAX_DARK_COLORS) || sameRelaxColors(settings, RELAX_LIGHT_COLORS);
+    return !appState.settings.relax || RELAX_BUILT_IN_PALETTES.some((palette) => sameRelaxColors(settings, palette));
+  }
+
+  function syncRelaxColorsToAccent({ persist = false } = {}) {
+    const current = getRelaxSettings();
+    if (!usingDefaultRelaxColors(current)) return false;
+    const next = accentRelaxColors();
+    if (sameRelaxColors(current, next)) return false;
+    appState.settings.relax = { ...current, ...next };
+    if (persist) storage.save(appState);
+    return true;
   }
 
   function getRelaxSettings() {
@@ -296,19 +334,18 @@
   }
 
   function applyTextColor(nextColor, { persist = true } = {}) {
-    textColor = TEXT_COLORS.includes(nextColor) ? nextColor : "green";
+    textColor = TEXT_COLORS.includes(nextColor) ? nextColor : "black";
     if (textColor === "green") delete document.documentElement.dataset.accent;
     else document.documentElement.dataset.accent = textColor;
     if (persist) {
       const pairedTheme = textColor === "white" ? "dark" : textColor === "black" ? "light" : theme;
-      if (pairedTheme !== theme) {
-        applyTheme(pairedTheme);
-        applyRelaxSettings();
-        if (!relaxView.hidden) renderRelaxCards();
-      }
+      if (pairedTheme !== theme) applyTheme(pairedTheme);
       appState.settings.textColor = textColor;
-      storage.save(appState);
     }
+    const synced = syncRelaxColorsToAccent();
+    if (persist || synced) storage.save(appState);
+    applyRelaxSettings();
+    if (!relaxView.hidden) renderRelaxCards();
     updateTextColorPicker();
   }
 
@@ -333,12 +370,7 @@
     else delete document.documentElement.dataset.theme;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", theme === "light" ? "#f3f8f4" : "#07120d");
-    if (swapRelax) {
-      const current = getRelaxSettings();
-      if (usingDefaultRelaxColors(current)) {
-        appState.settings.relax = { ...current, ...themeRelaxColors() };
-      }
-    }
+    if (swapRelax) syncRelaxColorsToAccent();
     updateThemeButton();
     if (persist) {
       appState.settings.theme = theme;
@@ -363,6 +395,9 @@
     $("#relaxSpeedValue").textContent = `${Number(settings.speed).toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}${t("speedUnit")}`;
     $("#relaxFontControl").value = String(settings.font);
     $("#relaxFontValue").textContent = `${settings.font}%`;
+    const density = Math.min(8, Math.max(1, Number(settings.density) || RELAX_DEFAULTS.density));
+    $("#relaxDensityControl").value = String(density);
+    $("#relaxDensityValue").textContent = `${density}${t("densityUnit")}`;
     $("#relaxCategoryFilter").value = settings.category;
     $("#relaxModeFilter").value = settings.mode;
     if ($("#relaxQueryFilter").value !== settings.query) $("#relaxQueryFilter").value = settings.query;
@@ -452,6 +487,8 @@
 
     const last = appState.lastSession;
     continueButton.hidden = !(last && Array.isArray(last.queueIds) && last.index < last.queueIds.length && last.queueIds.some((id) => itemById.has(id)));
+    const completed = appState.lastCompletedSession;
+    repeatLastButton.hidden = !(completed && Array.isArray(completed.queueIds) && completed.queueIds.some((id) => itemById.has(id)));
     updateResultCount();
   }
 
@@ -486,6 +523,25 @@
     sessionIndex = Math.min(last.index || 0, Math.max(0, sessionItems.length - 1));
     applyFiltersToForm(last.filters);
     if (!sessionItems.length) return startSession(last.filters);
+    showView(studyView);
+    renderStudyCard();
+  }
+
+  function repeatLastSession() {
+    const completed = appState.lastCompletedSession;
+    if (!completed || !Array.isArray(completed.queueIds)) {
+      showToast(t("repeatMissing"));
+      return;
+    }
+    sessionItems = completed.queueIds.map((id) => itemById.get(id)).filter(Boolean);
+    sessionIndex = 0;
+    if (completed.filters) applyFiltersToForm(completed.filters);
+    if (!sessionItems.length) {
+      showToast(t("emptyQueue"));
+      showView(homeView);
+      return;
+    }
+    persistSession();
     showView(studyView);
     renderStudyCard();
   }
@@ -571,6 +627,14 @@
   }
 
   function finishSession() {
+    const queueIds = sessionItems.map((item) => item.id);
+    if (queueIds.length) {
+      appState.lastCompletedSession = {
+        queueIds,
+        filters: (appState.lastSession && appState.lastSession.filters) || currentFilters(),
+        completedAt: new Date().toISOString(),
+      };
+    }
     appState.lastSession = null;
     storage.save(appState);
     renderDashboard();
@@ -778,7 +842,7 @@
       return;
     }
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const cardsPerLane = reducedMotion ? 3 : 4;
+    const cardsPerLane = Math.min(8, Math.max(1, Number(getRelaxSettings().density) || RELAX_DEFAULTS.density));
     const sample = [...pool].sort(() => Math.random() - .5).slice(0, layout.laneCount * cardsPerLane);
     sample.forEach((item, index) => {
       const card = document.createElement("article");
@@ -918,6 +982,7 @@
   $("#studyForm").addEventListener("submit", (event) => { event.preventDefault(); startSession(); });
   $("#startQuickButton").addEventListener("click", () => startSession(currentFilters()));
   continueButton.addEventListener("click", continueSession);
+  repeatLastButton.addEventListener("click", repeatLastSession);
   $("#revealButton").addEventListener("click", advanceReveal);
   $("#ratingPanel").addEventListener("click", (event) => {
     const button = event.target.closest("[data-rating]");
@@ -965,6 +1030,10 @@
   $("#relaxQueryFilter").addEventListener("input", (event) => {
     clearTimeout(relaxQueryTimer);
     relaxQueryTimer = setTimeout(() => updateRelaxContent("query", event.target.value.trim()), 300);
+  });
+  $("#relaxDensityControl").addEventListener("input", (event) => {
+    updateRelaxSetting("density", Number(event.target.value));
+    if (!relaxView.hidden) renderRelaxCards();
   });
   $("#relaxSpeedControl").addEventListener("input", (event) => updateRelaxSetting("speed", Number(event.target.value)));
   $("#relaxFontControl").addEventListener("input", (event) => updateRelaxSetting("font", Number(event.target.value)));
@@ -1082,14 +1151,16 @@
     applyRelaxSettings();
     if (!relaxView.hidden) renderRelaxCards();
   });
-  $("#textColorPicker").addEventListener("click", (event) => {
-    const button = event.target.closest("[data-text-color]");
-    if (button) applyTextColor(button.dataset.textColor);
+  document.querySelectorAll(".text-color-picker").forEach((picker) => {
+    picker.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-text-color]");
+      if (button) applyTextColor(button.dataset.textColor);
+    });
   });
 
   language = appState.settings.language === "en" ? "en" : "ja";
-  applyTheme(appState.settings.theme === "light" ? "light" : "dark", { persist: false });
-  applyTextColor(appState.settings.textColor, { persist: false });
+  applyTheme(appState.settings.theme === "dark" ? "dark" : "light", { persist: false });
+  applyTextColor(appState.settings.textColor || "black", { persist: false });
   if (appState.recoveryWarning) showToast(language === "en" ? t("recovery") : appState.recoveryWarning);
   refreshLocalizedView();
 })();

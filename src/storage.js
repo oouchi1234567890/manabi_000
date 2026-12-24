@@ -9,7 +9,7 @@
   const SCHEMA_VERSION = 1;
 
   function freshState() {
-    return { schemaVersion: SCHEMA_VERSION, items: {}, dailyStats: {}, settings: {}, lastSession: null };
+    return { schemaVersion: SCHEMA_VERSION, items: {}, dailyStats: {}, settings: {}, lastSession: null, lastCompletedSession: null };
   }
 
   function resolveStorage(storage) {
@@ -40,6 +40,13 @@
     const target = resolveStorage(storage);
     const clean = { ...state };
     delete clean.recoveryWarning;
+    if (!clean.lastCompletedSession) {
+      try {
+        const existing = JSON.parse(target.getItem(STORAGE_KEY) || "null");
+        if (existing && existing.lastCompletedSession) clean.lastCompletedSession = existing.lastCompletedSession;
+      } catch (_) {}
+    }
+    if (clean.lastCompletedSession) state.lastCompletedSession = clean.lastCompletedSession;
     target.setItem(STORAGE_KEY, JSON.stringify(clean));
     return state;
   }

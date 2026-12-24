@@ -1,18 +1,27 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" data-theme="light" data-accent="black">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#07120d" />
+    <meta name="theme-color" content="#f3f8f4" />
     <script>
       try {
         const saved = JSON.parse(localStorage.getItem("recall-matrix.state.v1") || "null");
-        if (saved && saved.settings && saved.settings.theme === "light") {
-          document.documentElement.dataset.theme = "light";
-        }
-        const accent = saved && saved.settings && saved.settings.textColor;
-        if (accent && accent !== "green") document.documentElement.dataset.accent = accent;
-      } catch (_) {}
+        const settings = saved && saved.settings ? saved.settings : {};
+        const theme = settings.theme === "dark" ? "dark" : "light";
+        const accent = ["blue", "green", "yellow", "pink", "red", "white", "black"].includes(settings.textColor)
+          ? settings.textColor
+          : "black";
+        if (theme === "light") document.documentElement.dataset.theme = "light";
+        else delete document.documentElement.dataset.theme;
+        if (accent === "green") delete document.documentElement.dataset.accent;
+        else document.documentElement.dataset.accent = accent;
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", theme === "light" ? "#f3f8f4" : "#07120d");
+      } catch (_) {
+        document.documentElement.dataset.theme = "light";
+        document.documentElement.dataset.accent = "black";
+      }
     </script>
     <meta
       name="description"
@@ -54,9 +63,9 @@
           id="themeButton"
           type="button"
           class="ghost-button"
-          aria-label="ホワイトモードに切り替え"
+          aria-label="ダークモードに切り替え"
         >
-          <span data-en="White">ホワイト</span>
+          <span data-en="Dark">ダーク</span>
         </button>
         <button class="ghost-button" id="relaxNavButton" type="button">
           <span data-en="Relax mode">リラックス学習</span>
@@ -73,12 +82,12 @@
           <div class="text-color-picker" id="textColorPicker" role="group" aria-label="文字色">
             <span class="text-color-label"><span data-en="Text color">文字色</span></span>
             <button class="text-color-swatch" type="button" data-text-color="blue" aria-label="青" aria-pressed="false"></button>
-            <button class="text-color-swatch" type="button" data-text-color="green" aria-label="緑" aria-pressed="true"></button>
+            <button class="text-color-swatch" type="button" data-text-color="green" aria-label="緑" aria-pressed="false"></button>
             <button class="text-color-swatch" type="button" data-text-color="yellow" aria-label="黄色" aria-pressed="false"></button>
             <button class="text-color-swatch" type="button" data-text-color="pink" aria-label="ピンク" aria-pressed="false"></button>
             <button class="text-color-swatch" type="button" data-text-color="red" aria-label="赤" aria-pressed="false"></button>
             <button class="text-color-swatch" type="button" data-text-color="white" aria-label="白" aria-pressed="false"></button>
-            <button class="text-color-swatch" type="button" data-text-color="black" aria-label="黒" aria-pressed="false"></button>
+            <button class="text-color-swatch" type="button" data-text-color="black" aria-label="黒" aria-pressed="true"></button>
           </div>
           <p class="eyebrow">ACTIVE RECALL × SPACED REPETITION</p>
           <h1 id="homeTitle">今日もいいね</h1>
@@ -100,28 +109,44 @@
             >
               <span data-en="Resume">続きから学習</span>
             </button>
+            <button
+              class="secondary-button"
+              id="repeatLastButton"
+              type="button"
+              hidden
+            >
+              <span data-en="Same as last time">前回と同じ学習</span>
+            </button>
           </div>
         </div>
 
         <section class="stats-grid" aria-label="学習状況">
           <article class="stat-card">
-            <span><span data-en="Reviews today">今日の学習</span></span
-            ><strong id="todayCount">0</strong
-            ><small><span data-en="">回</span></small>
+            <span><span data-en="Reviews today">今日の学習</span></span>
+            <p class="stat-value">
+              <strong id="todayCount">0</strong
+              ><small><span data-en="times">回</span></small>
+            </p>
           </article>
           <article class="stat-card">
-            <span><span data-en="Mastery">習得率</span></span
-            ><strong id="masteryRate">0</strong><small>%</small>
+            <span><span data-en="Mastery">習得率</span></span>
+            <p class="stat-value">
+              <strong id="masteryRate">0</strong><small>%</small>
+            </p>
           </article>
           <article class="stat-card">
-            <span><span data-en="Due for review">復習待ち</span></span
-            ><strong id="dueCount">0</strong
-            ><small><span data-en="">件</span></small>
+            <span><span data-en="Due for review">復習待ち</span></span>
+            <p class="stat-value">
+              <strong id="dueCount">0</strong
+              ><small><span data-en="cards">件</span></small>
+            </p>
           </article>
           <article class="stat-card">
-            <span><span data-en="Study streak">連続学習</span></span
-            ><strong id="streakDays">0</strong
-            ><small><span data-en="days">日</span></small>
+            <span><span data-en="Study streak">連続学習</span></span>
+            <p class="stat-value">
+              <strong id="streakDays">0</strong
+              ><small><span data-en="days">日</span></small>
+            </p>
           </article>
         </section>
 
@@ -287,6 +312,16 @@
         aria-label="リラックス学習"
         hidden
       >
+        <div class="text-color-picker" id="relaxTextColorPicker" role="group" aria-label="文字色">
+          <span class="text-color-label"><span data-en="Text color">文字色</span></span>
+          <button class="text-color-swatch" type="button" data-text-color="blue" aria-label="青" aria-pressed="false"></button>
+          <button class="text-color-swatch" type="button" data-text-color="green" aria-label="緑" aria-pressed="false"></button>
+          <button class="text-color-swatch" type="button" data-text-color="yellow" aria-label="黄色" aria-pressed="false"></button>
+          <button class="text-color-swatch" type="button" data-text-color="pink" aria-label="ピンク" aria-pressed="false"></button>
+          <button class="text-color-swatch" type="button" data-text-color="red" aria-label="赤" aria-pressed="false"></button>
+          <button class="text-color-swatch" type="button" data-text-color="white" aria-label="白" aria-pressed="false"></button>
+          <button class="text-color-swatch" type="button" data-text-color="black" aria-label="黒" aria-pressed="true"></button>
+        </div>
         <div class="relax-header">
           <div>
             <p class="eyebrow">RELAX MODE</p>
@@ -367,6 +402,18 @@
               </button>
             </div>
             <div class="relax-panel motion-settings" id="relaxMotionPanel">
+              <label for="relaxDensityControl"
+                ><span><span data-en="Falling cards">落ちてくるカード</span></span
+                ><output id="relaxDensityValue">4枚</output></label
+              >
+              <input
+                id="relaxDensityControl"
+                type="range"
+                min="1"
+                max="8"
+                step="1"
+                value="4"
+              />
               <label for="relaxSpeedControl"
                 ><span><span data-en="Speed">スピード</span></span
                 ><output id="relaxSpeedValue">1.0倍</output></label

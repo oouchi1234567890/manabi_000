@@ -1,5 +1,9 @@
 # Manabi 設計書
 
+**日本語** | [English](DESIGN.en.md)
+
+[設計書](DESIGN.md) · [再開手順](RESUME.md)
+
 > 実装状況: フェーズ0〜2のMVPを実装済み。自動テストとデータ検査を追加済み。実ブラウザの最終目視確認は継続項目。
 
 ## 1. 決定事項
@@ -135,7 +139,8 @@ IDはカテゴリと用語名から安定して生成し、データの並び替
   items: {},
   dailyStats: {},
   settings: {},
-  lastSession: null
+  lastSession: null,
+  lastCompletedSession: null
 }
 ```
 
@@ -149,6 +154,7 @@ IDはカテゴリと用語名から安定して生成し、データの並び替
 manabi_000/
 ├─ index.html
 ├─ README.md
+├─ README.en.md
 ├─ THIRD_PARTY_NOTICES.md
 ├─ assets/
 │  ├─ css/app.css
@@ -165,7 +171,9 @@ manabi_000/
 │  └─ storage.test.js
 └─ docs/
    ├─ DESIGN.md
-   └─ RESUME.md
+   ├─ DESIGN.en.md
+   ├─ RESUME.md
+   └─ RESUME.en.md
 ```
 
 処理を画面、保存、復習計算に分け、復習ロジックを単体テストできるようにする。

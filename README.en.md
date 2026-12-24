@@ -39,8 +39,8 @@ The active-learning MVP is implemented.
 - Reviews today, mastery, cards due, and study streak
 - Matrix-style relax mode
 
-- [Design notes](docs/DESIGN.md) (Japanese)
-- [Resume notes](docs/RESUME.md) (Japanese)
+- [Design notes](docs/DESIGN.en.md) ([日本語](docs/DESIGN.md))
+- [Resume notes](docs/RESUME.en.md) ([日本語](docs/RESUME.md))
 
 ## Run locally
 

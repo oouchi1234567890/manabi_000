@@ -1,5 +1,9 @@
 # Manabi 作業再開手順
 
+**日本語** | [English](RESUME.en.md)
+
+[設計書](DESIGN.md) · [再開手順](RESUME.md)
+
 ## 保存済みの状態
 
 - 新規プロジェクトのフォルダを作成済み
