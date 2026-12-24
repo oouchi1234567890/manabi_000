@@ -440,6 +440,29 @@
               />
             </div>
           </div>
+          <div class="relax-order" id="relaxOrder" role="group" aria-label="出題">
+            <button type="button" data-relax-order="sequential" aria-pressed="true">
+              <span data-en="Order">順番</span>
+            </button>
+            <button type="button" data-relax-order="random" aria-pressed="false">
+              <span data-en="Random">ランダム</span>
+            </button>
+          </div>
+          <div class="relax-progress" id="relaxProgress">
+            <div class="relax-progress-meta">
+              <span data-en="Position">位置</span>
+              <output id="relaxProgressValue">1 / 0</output>
+            </div>
+            <input
+              id="relaxProgressControl"
+              type="range"
+              min="0"
+              max="0"
+              step="1"
+              value="0"
+              aria-label="位置"
+            />
+          </div>
           <div
             class="matrix-stage"
             id="matrixStage"
@@ -462,6 +485,7 @@
     <script src="src/phrases.js"></script>
     <script src="src/summary.js"></script>
     <script src="src/scheduler.js"></script>
+    <script src="src/relax-order.js"></script>
     <script src="src/storage.js"></script>
     <script src="src/app.js"></script>
   </body>

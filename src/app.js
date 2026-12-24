@@ -5,9 +5,10 @@
   const englishData = globalThis.ManabiEnglish;
   const scheduler = globalThis.RecallScheduler;
   const storage = globalThis.RecallStorage;
+  const relaxOrder = globalThis.RecallRelaxOrder;
   const positivePhrases = globalThis.RecallPositivePhrases;
   const summaryApi = globalThis.RecallSummary;
-  if (!data || !englishData || !scheduler || !storage || !positivePhrases || !summaryApi) throw new Error("Recall Matrixの初期化に必要なファイルを読み込めませんでした。");
+  if (!data || !englishData || !scheduler || !storage || !relaxOrder || !positivePhrases || !summaryApi) throw new Error("Recall Matrixの初期化に必要なファイルを読み込めませんでした。");
 
   const phraseIndex = Math.floor(Math.random() * positivePhrases.length);
   const chosenPhrase = positivePhrases[phraseIndex];
@@ -73,6 +74,11 @@
     category: "all",
     mode: "all",
     query: "",
+    offset: 0,
+    playOrder: "sequential",
+    shuffleIds: [],
+    shuffleKey: "",
+    shownIds: [],
   };
   const STUDY_FONT_DEFAULT = 100;
   const TEXT_COLORS = ["blue", "green", "yellow", "pink", "red", "white", "black"];
@@ -98,6 +104,9 @@
       resultCount: (count, chosen) => `${count.toLocaleString("ja-JP")}件中 ${chosen.toLocaleString("ja-JP")}件を学習`,
       termTotal: (count) => `収録用語 ${count.toLocaleString("ja-JP")}件`,
       relaxCount: (count) => `${count.toLocaleString("ja-JP")}件`,
+      relaxPosition: (index, total) => total ? `${(index + 1).toLocaleString("ja-JP")} / ${total.toLocaleString("ja-JP")}` : "0 / 0",
+      relaxPositionAria: "位置",
+      relaxOrderAria: "出題",
       progress: (reviewed, total, percent) => `${reviewed} / ${total}（${percent}%）`,
       emptyQueue: "条件に一致する学習項目がありません。条件を変更してください。",
       sessionDone: "セッションを完了しました。おつかれさまでした。",
@@ -138,6 +147,9 @@
       resultCount: (count, chosen) => `${chosen.toLocaleString("en-US")} of ${count.toLocaleString("en-US")} cards`,
       termTotal: (count) => `${count.toLocaleString("en-US")} terms`,
       relaxCount: (count) => `${count.toLocaleString("en-US")}`,
+      relaxPosition: (index, total) => total ? `${(index + 1).toLocaleString("en-US")} / ${total.toLocaleString("en-US")}` : "0 / 0",
+      relaxPositionAria: "Position",
+      relaxOrderAria: "Order",
       progress: (reviewed, total, percent) => `${reviewed} / ${total} (${percent}%)`,
       emptyQueue: "No cards match these filters. Change the conditions and try again.",
       sessionDone: "Session complete. Nice work.",
@@ -237,6 +249,14 @@
   let relaxResizeObserver = null;
   let relaxCards = [];
   let relaxSpeedMultiplier = RELAX_DEFAULTS.speed;
+  let relaxStartIndex = 0;
+  let relaxPoolSize = 0;
+  let relaxPlayback = [];
+  let relaxNextIndex = 0;
+  let relaxShownIds = [];
+  let relaxSeeking = false;
+  let relaxSeekFrame = null;
+  let relaxOffsetSaveTimer = null;
 
   function applyHeroPhrase() {
     const phrase = language === "en" ? chosenPhraseEn : chosenPhrase;
@@ -286,6 +306,8 @@
     document.querySelector("nav[aria-label]")?.setAttribute("aria-label", t("nav"));
     $("#queryFilter").placeholder = t("searchPlaceholder");
     $("#relaxQueryFilter").placeholder = t("searchPlaceholder");
+    $("#relaxProgressControl").setAttribute("aria-label", t("relaxPositionAria"));
+    $("#relaxOrder").setAttribute("aria-label", t("relaxOrderAria"));
     const fullscreenActive = document.fullscreenElement === $("#matrixShell");
     $("#relaxFullscreenButton").textContent = fullscreenActive ? t("fullscreenExit") : t("fullscreenEnter");
     document.querySelectorAll("#categoryFilter option[value], #relaxCategoryFilter option[value]").forEach((option) => {
@@ -401,6 +423,10 @@
     $("#relaxCategoryFilter").value = settings.category;
     $("#relaxModeFilter").value = settings.mode;
     if ($("#relaxQueryFilter").value !== settings.query) $("#relaxQueryFilter").value = settings.query;
+    const playOrder = settings.playOrder === "random" ? "random" : "sequential";
+    document.querySelectorAll("[data-relax-order]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.relaxOrder === playOrder));
+    });
   }
 
   function updateRelaxSetting(name, value) {
@@ -668,15 +694,108 @@
     relaxCards = [];
   }
 
+  function relaxPositionLabel(index, total) {
+    return t("relaxPosition")(index, total);
+  }
+
+  function updateRelaxProgress(total = relaxPoolSize, index = relaxStartIndex) {
+    const slider = $("#relaxProgressControl");
+    const output = $("#relaxProgressValue");
+    relaxPoolSize = total;
+    const max = Math.max(0, total - 1);
+    const safe = total ? Math.min(max, Math.max(0, index)) : 0;
+    slider.max = String(max);
+    slider.disabled = total === 0;
+    if (!relaxSeeking) slider.value = String(safe);
+    const shown = relaxSeeking ? Number(slider.value) : safe;
+    output.textContent = relaxPositionLabel(shown, total);
+    slider.setAttribute("aria-valuetext", output.textContent);
+  }
+
+  function saveRelaxOffset(index = relaxStartIndex) {
+    appState.settings.relax = { ...getRelaxSettings(), offset: index, shownIds: relaxShownIds.slice() };
+    storage.save(appState);
+  }
+
+  function relaxFilterKey(settings = getRelaxSettings()) {
+    return `${settings.category}\n${settings.mode}\n${settings.query}`;
+  }
+
+  function relaxPlayOrder(settings = getRelaxSettings()) {
+    return settings.playOrder === "random" ? "random" : "sequential";
+  }
+
+  function rememberRelaxShown(item) {
+    if (!item || relaxPlayOrder() !== "random") return;
+    if (!relaxShownIds.includes(item.id)) relaxShownIds.push(item.id);
+  }
+
+  function relaxPlaybackItems(source) {
+    if (relaxPlayOrder() !== "random") return source;
+    const settings = getRelaxSettings();
+    const ids = source.map((item) => item.id);
+    const key = relaxFilterKey(settings);
+    let order = Array.isArray(settings.shuffleIds) ? settings.shuffleIds : [];
+    if (settings.shuffleKey !== key || !relaxOrder.isSameSet(order, ids)) {
+      order = relaxOrder.shuffle(ids);
+      relaxStartIndex = 0;
+      relaxShownIds = [];
+      appState.settings.relax = { ...settings, playOrder: "random", shuffleIds: order, shuffleKey: key, shownIds: [], offset: 0 };
+      storage.save(appState);
+    }
+    const byId = new Map(source.map((item) => [item.id, item]));
+    return order.map((id) => byId.get(id)).filter(Boolean);
+  }
+
+  function startNextRandomCycle() {
+    const source = relaxContentItems();
+    const visibleIds = relaxCards.map((card) => relaxPlayback[card.itemIndex]?.id).filter(Boolean);
+    const order = relaxOrder.nextCycle(source.map((item) => item.id), visibleIds);
+    const byId = new Map(source.map((item) => [item.id, item]));
+    relaxPlayback = order.map((id) => byId.get(id)).filter(Boolean);
+    relaxShownIds = [];
+    relaxStartIndex = 0;
+    relaxNextIndex = 0;
+    appState.settings.relax = {
+      ...getRelaxSettings(),
+      playOrder: "random",
+      shuffleIds: order,
+      shuffleKey: relaxFilterKey(),
+      shownIds: [],
+      offset: 0,
+    };
+    storage.save(appState);
+  }
+
+  function takeNextRelaxIndex() {
+    if (relaxNextIndex >= relaxPlayback.length) {
+      if (relaxPlayOrder() === "random") startNextRandomCycle();
+      else relaxNextIndex = 0;
+    }
+    const index = relaxNextIndex;
+    relaxNextIndex += 1;
+    return index;
+  }
+
+  function scheduleRelaxOffsetSave(index = relaxStartIndex) {
+    clearTimeout(relaxOffsetSaveTimer);
+    relaxOffsetSaveTimer = setTimeout(() => saveRelaxOffset(index), 400);
+  }
+
   function relaxContentItems() {
     const { category, mode, query } = getRelaxSettings();
     return scheduler.buildQueue(items, appState.items, { category, mode, query, limit: "all" }, new Date());
   }
 
+  function isPhoneLandscapeScreen() {
+    return window.innerWidth > window.innerHeight && window.innerHeight <= 540 && window.innerWidth <= 1024;
+  }
+
   function getRelaxLayout(stage) {
     const width = stage.clientWidth;
-    const gap = width < 640 ? 10 : 16;
-    const laneCount = width < 640 ? 1 : Math.max(2, Math.floor((width + gap) / (270 + gap)));
+    const phoneLandscape = isPhoneLandscapeScreen();
+    const gap = phoneLandscape ? 8 : width < 640 ? 10 : 16;
+    const laneCount = phoneLandscape ? 3 : width < 640 ? 1 : Math.max(2, Math.floor((width + gap) / (270 + gap)));
     const cardWidth = Math.min(310, (width - gap * (laneCount + 1)) / laneCount);
     const occupiedWidth = cardWidth * laneCount + gap * (laneCount - 1);
     const startX = Math.max(gap, (width - occupiedWidth) / 2);
@@ -832,18 +951,36 @@
     const stage = $("#matrixStage");
     stage.replaceChildren();
     let layout = getRelaxLayout(stage);
-    const pool = relaxContentItems();
+    const source = relaxContentItems();
+    const pool = relaxPlaybackItems(source);
+    relaxPlayback = pool;
     $("#relaxContentCount").textContent = t("relaxCount")(pool.length);
     if (!pool.length) {
+      relaxStartIndex = 0;
+      relaxNextIndex = 0;
+      relaxShownIds = [];
+      updateRelaxProgress(0, 0);
       const empty = document.createElement("p");
       empty.className = "relax-empty";
       empty.textContent = t("relaxEmpty");
       stage.append(empty);
       return;
     }
+    const randomOrder = relaxPlayOrder() === "random";
+    relaxStartIndex = Math.min(relaxStartIndex, pool.length - 1);
+    updateRelaxProgress(pool.length, relaxStartIndex);
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const cardsPerLane = Math.min(8, Math.max(1, Number(getRelaxSettings().density) || RELAX_DEFAULTS.density));
-    const sample = [...pool].sort(() => Math.random() - .5).slice(0, layout.laneCount * cardsPerLane);
+    const remaining = pool.length - relaxStartIndex;
+    const visibleCount = Math.min(pool.length, layout.laneCount * cardsPerLane, randomOrder ? remaining : pool.length);
+    const sample = Array.from({ length: visibleCount }, (_, index) => (
+      randomOrder ? pool[relaxStartIndex + index] : pool[(relaxStartIndex + index) % pool.length]
+    ));
+    relaxNextIndex = randomOrder ? relaxStartIndex + visibleCount : (relaxStartIndex + visibleCount) % pool.length;
+    if (randomOrder) {
+      relaxShownIds = pool.slice(0, relaxStartIndex + visibleCount).map((item) => item.id);
+      saveRelaxOffset(relaxStartIndex);
+    }
     sample.forEach((item, index) => {
       const card = document.createElement("article");
       card.className = "flow-card";
@@ -859,6 +996,7 @@
       const slot = Math.floor(index / layout.laneCount);
       const state = {
         element: card,
+        itemIndex: randomOrder ? relaxStartIndex + index : (relaxStartIndex + index) % pool.length,
         lane,
         x: layout.positions[lane],
         y: slot * Math.max(170, layout.height / cardsPerLane) - 120 - lane * 34,
@@ -944,9 +1082,18 @@
           card.manualPaused = false;
           card.permanentBoost = false;
           card.element.classList.remove("is-paused", "is-permanent-boost", "is-pushed");
-          const nextItem = localizedItem(pool[Math.floor(Math.random() * pool.length)]);
-          card.element.querySelector("strong").textContent = nextItem.title;
-          card.element.querySelector("p").textContent = nextItem.description;
+          card.itemIndex = takeNextRelaxIndex();
+          const playback = relaxPlayback;
+          relaxStartIndex = relaxPlayOrder() === "random"
+            ? Math.max(0, relaxNextIndex - relaxCards.length)
+            : (relaxNextIndex - relaxCards.length + playback.length) % playback.length;
+          updateRelaxProgress(playback.length, relaxStartIndex);
+          const nextItem = playback[card.itemIndex];
+          rememberRelaxShown(nextItem);
+          scheduleRelaxOffsetSave(relaxStartIndex);
+          const shownItem = localizedItem(nextItem);
+          card.element.querySelector("strong").textContent = shownItem.title;
+          card.element.querySelector("p").textContent = shownItem.description;
         }
         card.element.style.transform = `translate3d(${card.x}px, ${card.y}px, 0)`;
       }
@@ -1021,7 +1168,29 @@
     $("#relaxCategoryFilter").append(option);
   });
   function updateRelaxContent(name, value) {
+    relaxStartIndex = 0;
+    relaxShownIds = [];
     updateRelaxSetting(name, value);
+    appState.settings.relax = { ...getRelaxSettings(), offset: 0, shuffleIds: [], shuffleKey: "", shownIds: [] };
+    storage.save(appState);
+    if (!relaxView.hidden) renderRelaxCards();
+  }
+
+  function setRelaxPlayOrder(order) {
+    const next = order === "random" ? "random" : "sequential";
+    if (relaxPlayOrder() === next) return;
+    relaxStartIndex = 0;
+    relaxShownIds = [];
+    appState.settings.relax = {
+      ...getRelaxSettings(),
+      playOrder: next,
+      offset: 0,
+      shuffleIds: [],
+      shuffleKey: "",
+      shownIds: [],
+    };
+    storage.save(appState);
+    applyRelaxSettings();
     if (!relaxView.hidden) renderRelaxCards();
   }
   let relaxQueryTimer = null;
@@ -1035,6 +1204,34 @@
     updateRelaxSetting("density", Number(event.target.value));
     if (!relaxView.hidden) renderRelaxCards();
   });
+  $("#relaxOrder").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-relax-order]");
+    if (button) setRelaxPlayOrder(button.dataset.relaxOrder);
+  });
+  const relaxProgressControl = $("#relaxProgressControl");
+  relaxProgressControl.addEventListener("pointerdown", () => { relaxSeeking = true; });
+  relaxProgressControl.addEventListener("input", (event) => {
+    relaxSeeking = true;
+    relaxStartIndex = Number(event.target.value) || 0;
+    updateRelaxProgress(relaxPoolSize, relaxStartIndex);
+    if (seekFramePending()) return;
+    relaxSeekFrame = requestAnimationFrame(() => {
+      relaxSeekFrame = null;
+      if (!relaxView.hidden) renderRelaxCards();
+    });
+  });
+  function finishRelaxSeek() {
+    if (!relaxSeeking) return;
+    relaxSeeking = false;
+    saveRelaxOffset(relaxStartIndex);
+    updateRelaxProgress(relaxPoolSize, relaxStartIndex);
+  }
+  relaxProgressControl.addEventListener("change", finishRelaxSeek);
+  relaxProgressControl.addEventListener("pointerup", finishRelaxSeek);
+  relaxProgressControl.addEventListener("pointercancel", finishRelaxSeek);
+  function seekFramePending() {
+    return relaxSeekFrame !== null;
+  }
   $("#relaxSpeedControl").addEventListener("input", (event) => updateRelaxSetting("speed", Number(event.target.value)));
   $("#relaxFontControl").addEventListener("input", (event) => updateRelaxSetting("font", Number(event.target.value)));
   $("#studyFontControl").addEventListener("input", (event) => {
@@ -1061,8 +1258,9 @@
     clearTimeout(relaxControlsTimer);
     relaxControlsTimer = setTimeout(() => {
       const deck = $("#relaxControlDeck");
+      const order = $("#relaxOrder");
       if (!relaxFullscreenActive()) return;
-      if (deck.matches(":hover") || deck.contains(document.activeElement)) return scheduleRelaxControlsHide();
+      if (deck.matches(":hover") || deck.contains(document.activeElement) || order.matches(":hover") || order.contains(document.activeElement)) return scheduleRelaxControlsHide();
       $("#matrixShell").classList.add("controls-hidden");
     }, RELAX_CONTROLS_HIDE_MS);
   }
@@ -1079,6 +1277,8 @@
   $("#matrixShell").addEventListener("pointermove", handleRelaxTopPointer);
   $("#matrixShell").addEventListener("pointerdown", handleRelaxTopPointer);
   $("#relaxControlDeck").addEventListener("focusin", () => { if (relaxFullscreenActive()) revealRelaxControls(); });
+  $("#relaxOrder").addEventListener("focusin", () => { if (relaxFullscreenActive()) revealRelaxControls(); });
+  $("#relaxOrder").addEventListener("pointerdown", () => { if (relaxFullscreenActive()) revealRelaxControls(); });
   document.addEventListener("fullscreenchange", () => {
     const active = relaxFullscreenActive();
     const button = $("#relaxFullscreenButton");
@@ -1101,6 +1301,7 @@
     appState.settings.language = keptLanguage;
     appState.settings.theme = keptTheme;
     appState.settings.textColor = keptTextColor;
+    relaxStartIndex = 0;
     storage.save(appState);
     applyTheme(keptTheme, { persist: false });
     applyTextColor(keptTextColor, { persist: false });
@@ -1159,6 +1360,8 @@
   });
 
   language = appState.settings.language === "en" ? "en" : "ja";
+  relaxStartIndex = Math.max(0, Number(appState.settings.relax?.offset) || 0);
+  relaxShownIds = Array.isArray(appState.settings.relax?.shownIds) ? appState.settings.relax.shownIds.slice() : [];
   applyTheme(appState.settings.theme === "dark" ? "dark" : "light", { persist: false });
   applyTextColor(appState.settings.textColor || "black", { persist: false });
   if (appState.recoveryWarning) showToast(language === "en" ? t("recovery") : appState.recoveryWarning);

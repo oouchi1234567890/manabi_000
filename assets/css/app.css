@@ -474,6 +474,14 @@ kbd { margin-left: .5rem; padding: .12rem .4rem; color: #1a3a25; border: 1px sol
 .content-settings output { color: var(--relax-output); font-weight: 800; }
 .content-settings label { display: grid; gap: .2rem; min-width: 0; color: var(--relax-label); }
 .content-settings select, .content-settings input { width: 100%; min-width: 0; min-height: 30px; padding: .25rem .4rem; color: var(--relax-panel-text); border: 1px solid var(--relax-input-border); border-radius: .4rem; background: var(--relax-input-bg); font-size: .72rem; }
+.relax-order { display: flex; justify-content: center; gap: .45rem; margin-top: .75rem; }
+.relax-order button { min-width: 6.5rem; min-height: 44px; padding: .45rem 1rem; color: var(--relax-panel-text); border: 1px solid var(--relax-panel-border); border-radius: 999px; background: var(--relax-panel-bg); box-shadow: var(--relax-panel-glow); cursor: pointer; font-weight: 700; }
+.relax-order button[aria-pressed="true"] { color: var(--relax-bg); border-color: var(--relax-word); background: var(--relax-word); }
+.relax-progress { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .7rem; align-items: center; margin-top: .65rem; padding: .55rem .75rem; color: var(--relax-panel-text); border: 1px solid var(--relax-panel-border); border-radius: .75rem; background: var(--relax-panel-bg); box-shadow: var(--relax-panel-glow); }
+.relax-progress-meta { display: flex; gap: .55rem; align-items: baseline; min-width: 7.5rem; font-size: .72rem; }
+.relax-progress output { color: var(--relax-output); font-weight: 800; }
+.relax-progress input[type="range"] { width: 100%; min-height: 28px; padding: 0; accent-color: var(--green); cursor: pointer; }
+.relax-progress input[type="range"]:disabled { cursor: default; opacity: .45; }
 .relax-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 1rem; color: var(--relax-accent); text-align: center; }
 .matrix-stage { position: relative; height: min(66vh, 680px); min-height: 420px; margin-top: 1rem; overflow: hidden; contain: layout paint; border: 1px solid color-mix(in srgb, var(--relax-word) 38%, transparent); border-radius: 1.3rem; background: linear-gradient(color-mix(in srgb, var(--relax-word) 3%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--relax-word) 3%, transparent) 1px, transparent 1px), var(--relax-bg); background-size: 28px 28px; box-shadow: var(--shadow); }
 .flow-card { position: absolute; top: 0; left: 0; z-index: 1; min-width: 0; padding: 1rem; touch-action: none; user-select: none; cursor: grab; will-change: transform; border: 1px solid color-mix(in srgb, var(--relax-word) 38%, transparent); border-radius: .8rem; background: color-mix(in srgb, var(--relax-card) 94%, transparent); box-shadow: 0 10px 28px rgba(0, 0, 0, .22); transition: border-color .2s ease, box-shadow .2s ease, filter .2s ease; }
@@ -497,7 +505,11 @@ html[lang="en"] .matrix-stage::after { content: "Drag to push   Click to pause  
 .matrix-shell:fullscreen.controls-hidden .relax-control-deck { opacity: 0; transform: translateY(-110%); pointer-events: none; }
 .matrix-shell:fullscreen.controls-hidden::before { content: "▼ 上端に触れると設定を表示"; position: absolute; top: 0; left: 50%; z-index: 20; padding: .2rem .7rem; color: var(--hint-chip-text); border-radius: 0 0 .5rem .5rem; background: var(--hint-chip); font-size: .68rem; transform: translateX(-50%); pointer-events: none; }
 html[lang="en"] .matrix-shell:fullscreen.controls-hidden::before { content: "▼ Touch the top edge to show settings"; }
-.matrix-shell:fullscreen .matrix-stage { position: absolute; top: 14px; right: 14px; bottom: 14px; left: 14px; width: auto; height: auto; min-height: 0; margin: 0; border-radius: 1rem; }
+.matrix-shell:fullscreen .relax-order { position: absolute; right: 14px; bottom: 72px; left: 14px; z-index: 20; margin: 0; transition: opacity .35s ease, transform .35s ease; }
+.matrix-shell:fullscreen.controls-hidden .relax-order { opacity: 0; transform: translateY(120%); pointer-events: none; }
+.matrix-shell:fullscreen .relax-progress { position: absolute; right: 14px; bottom: 14px; left: 14px; z-index: 20; margin: 0; }
+.matrix-shell:fullscreen .matrix-stage { position: absolute; top: 14px; right: 14px; bottom: 126px; left: 14px; width: auto; height: auto; min-height: 0; margin: 0; border-radius: 1rem; }
+.matrix-shell:fullscreen.controls-hidden .matrix-stage { bottom: 68px; }
 
 .toast { position: fixed; right: 1rem; bottom: 1rem; z-index: 50; max-width: min(420px, calc(100% - 2rem)); padding: .9rem 1rem; color: var(--text); border: 1px solid var(--line); border-radius: .75rem; background: var(--toast-bg); box-shadow: var(--shadow); }
 footer { padding: 2rem 1rem; color: var(--muted); text-align: center; font-size: .78rem; }
@@ -529,11 +541,17 @@ footer { padding: 2rem 1rem; color: var(--muted); text-align: center; font-size:
   .motion-settings.relax-panel { width: 100%; }
   .color-settings { grid-column: 1; }
   .motion-settings { grid-column: 2; }
+  .relax-order { margin-top: .65rem; }
+  .relax-order button { flex: 1 1 0; min-width: 0; }
+  .relax-progress { grid-template-columns: 1fr; gap: .25rem; }
   .matrix-stage { height: 62vh; min-height: 390px; margin-top: 1rem; }
   .matrix-stage::after { right: 50%; transform: translateX(50%); width: max-content; max-width: calc(100% - 1rem); }
   .matrix-shell:fullscreen { padding: 8px; }
   .matrix-shell:fullscreen .relax-control-deck { top: 8px; right: 8px; left: 8px; }
-  .matrix-shell:fullscreen .matrix-stage { top: 8px; right: 8px; bottom: 8px; left: 8px; }
+  .matrix-shell:fullscreen .relax-order { right: 8px; bottom: 78px; left: 8px; }
+  .matrix-shell:fullscreen .relax-progress { right: 8px; bottom: 8px; left: 8px; }
+  .matrix-shell:fullscreen .matrix-stage { top: 8px; right: 8px; bottom: 132px; left: 8px; }
+  .matrix-shell:fullscreen.controls-hidden .matrix-stage { bottom: 78px; }
 }
 @media (max-width: 420px) {
   main { width: min(100% - 1rem, 1180px); }
@@ -542,6 +560,12 @@ footer { padding: 2rem 1rem; color: var(--muted); text-align: center; font-size:
   .ghost-button { padding-inline: .55rem; font-size: .76rem; }
   .panel { border-radius: .9rem; }
   .recall-card { min-height: 310px; padding: 3.5rem 1rem 2rem; }
+}
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+  .flow-card { padding: .7rem .65rem; }
+  .flow-card strong { font-size: calc(.9rem * var(--relax-font-scale)); }
+  .flow-card p { margin-top: .35rem; font-size: calc(.72rem * var(--relax-font-scale)); line-height: 1.45; }
+  .matrix-stage.reduced-motion { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
