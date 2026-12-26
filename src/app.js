@@ -583,8 +583,8 @@
     $("#studyTitle").textContent = shown.title;
     $("#studySummary").textContent = summaryApi.hintFromDescription(shown.description, language);
     $("#studyDescription").textContent = shown.description;
-    $("#summaryArea").hidden = true;
-    $("#answerArea").hidden = true;
+    setRevealPending($("#summaryArea"), true);
+    setRevealPending($("#answerArea"), true);
     $("#ratingPanel").hidden = true;
     $("#reviewPraise").hidden = true;
     $("#revealButton").hidden = false;
@@ -613,10 +613,15 @@
     label.textContent = t("hint");
   }
 
+  function setRevealPending(element, pending) {
+    element.classList.toggle("is-pending", pending);
+    element.setAttribute("aria-hidden", String(pending));
+  }
+
   function showSummary() {
     if (revealStage !== 0) return;
     revealStage = 1;
-    $("#summaryArea").hidden = false;
+    setRevealPending($("#summaryArea"), false);
     setRevealButtonLabel("answer");
     $("#revealButton").focus({ preventScroll: true });
   }
@@ -630,8 +635,8 @@
     if (revealStage !== 1 || isRevealed) return;
     revealStage = 2;
     isRevealed = true;
-    $("#summaryArea").hidden = true;
-    $("#answerArea").hidden = false;
+    setRevealPending($("#summaryArea"), true);
+    setRevealPending($("#answerArea"), false);
     const praise = $("#reviewPraise");
     const praisePool = language === "en" ? reviewPraiseEn : reviewPraise;
     const choices = praisePool.filter((phrase) => phrase !== praise.textContent);
@@ -639,7 +644,7 @@
     praise.hidden = false;
     $("#ratingPanel").hidden = false;
     $("#revealButton").hidden = true;
-    $(".rating[data-rating='unknown']").focus();
+    $(".rating[data-rating='unknown']").focus({ preventScroll: true });
   }
 
   function rateCurrent(rating) {

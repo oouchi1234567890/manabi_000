@@ -428,7 +428,10 @@ select, input { width: 100%; min-height: 46px; padding: .7rem .8rem; color: var(
 .recall-card { position: relative; display: grid; min-height: 340px; padding: clamp(2rem, 7vw, 4.5rem); place-content: center; border: 1px solid var(--card-border); border-radius: 1.5rem; background: radial-gradient(circle at 50% 0%, var(--card-glow), transparent 45%), var(--surface); box-shadow: var(--shadow); }
 .recall-card h1 { font-size: clamp(.75rem, min(var(--study-term-font-size), 11vw), 7.05rem); }
 .favorite-button { position: absolute; top: 1rem; right: 1rem; width: 44px; height: 44px; padding: 0; color: var(--yellow); border: 1px solid var(--line); border-radius: 50%; background: var(--favorite-bg); font-size: 1.55rem; cursor: pointer; }
-.summary-area { margin-top: 1.6rem; }
+.reveal-slot { display: grid; width: 100%; }
+.reveal-slot .summary-area, .reveal-slot .answer-area { grid-area: 1 / 1; }
+.summary-area, .answer-area { margin-top: 1.6rem; }
+.summary-area.is-pending, .answer-area.is-pending { visibility: hidden; pointer-events: none; }
 .summary-label { margin: 0 0 .45rem; color: var(--green); font-size: .78rem; font-weight: 800; letter-spacing: .12em; }
 .summary-area p#studySummary { margin: 0; color: var(--hint-text); font-size: clamp(1.02rem, 2.3vw, 1.28rem); line-height: 1.7; }
 .answer-area { margin-top: 2rem; }
