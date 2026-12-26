@@ -271,35 +271,40 @@
               </div>
             </div>
           </article>
-          <button
-            class="primary-button reveal-button"
-            id="revealButton"
-            type="button"
-          >
-            <span id="revealButtonLabel" data-en="Show hint">ヒントを見る</span> <kbd>Space</kbd>
-          </button>
-          <div class="rating-panel" id="ratingPanel" hidden>
-            <p id="reviewPraise" aria-live="polite" hidden></p>
-            <div class="rating-buttons">
+          <div class="study-actions" id="studyActions">
+            <div class="reveal-actions" id="revealActions">
+              <p class="action-praise-spacer" aria-hidden="true">&nbsp;</p>
               <button
-                class="rating unknown"
-                data-rating="unknown"
+                class="primary-button reveal-button"
+                id="revealButton"
                 type="button"
               >
-                <span>1</span
-                ><strong><span data-en="Again">もう1回</span></strong
-                ><small><span data-en="In 10 min">10分後</span></small>
+                <span id="revealButtonLabel" data-en="Show hint">ヒントを見る</span> <kbd>Space</kbd>
               </button>
-              <button class="rating unsure" data-rating="unsure" type="button">
-                <span>2</span
-                ><strong><span data-en="Got it">覚えた</span></strong
-                ><small><span data-en="Tomorrow">翌日</span></small>
-              </button>
-              <button class="rating known" data-rating="known" type="button">
-                <span>3</span
-                ><strong><span data-en="Nailed it">ばっちり</span></strong
-                ><small><span data-en="In 3+ days">3日後〜</span></small>
-              </button>
+            </div>
+            <div class="rating-panel is-pending" id="ratingPanel" aria-hidden="true" inert>
+              <p id="reviewPraise" aria-live="polite" hidden></p>
+              <div class="rating-buttons">
+                <button
+                  class="rating unknown"
+                  data-rating="unknown"
+                  type="button"
+                >
+                  <span>1</span
+                  ><strong><span data-en="Again">もう1回</span></strong
+                  ><small><span data-en="In 10 min">10分後</span></small>
+                </button>
+                <button class="rating unsure" data-rating="unsure" type="button">
+                  <span>2</span
+                  ><strong><span data-en="Got it">覚えた</span></strong
+                  ><small><span data-en="Tomorrow">翌日</span></small>
+                </button>
+                <button class="rating known" data-rating="known" type="button">
+                  <span>3</span
+                  ><strong><span data-en="Nailed it">ばっちり</span></strong
+                  ><small><span data-en="In 3+ days">3日後〜</span></small>
+                </button>
+              </div>
             </div>
           </div>
           <button class="text-button" id="previousButton" type="button">

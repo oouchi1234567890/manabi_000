@@ -585,9 +585,8 @@
     $("#studyDescription").textContent = shown.description;
     setRevealPending($("#summaryArea"), true);
     setRevealPending($("#answerArea"), true);
-    $("#ratingPanel").hidden = true;
+    setStudyActionsPending(true);
     $("#reviewPraise").hidden = true;
-    $("#revealButton").hidden = false;
     setRevealButtonLabel("summary");
     $("#sessionProgressText").textContent = `${sessionIndex + 1} / ${sessionItems.length}`;
     $("#sessionProgressBar").style.width = `${((sessionIndex + 1) / sessionItems.length) * 100}%`;
@@ -618,6 +617,18 @@
     element.setAttribute("aria-hidden", String(pending));
   }
 
+  function setStudyActionsPending(ratingPending) {
+    const revealActions = $("#revealActions");
+    const ratingPanel = $("#ratingPanel");
+    const revealButton = $("#revealButton");
+    revealActions.classList.toggle("is-pending", !ratingPending);
+    revealActions.setAttribute("aria-hidden", String(!ratingPending));
+    revealButton.disabled = !ratingPending;
+    ratingPanel.classList.toggle("is-pending", ratingPending);
+    ratingPanel.setAttribute("aria-hidden", String(ratingPending));
+    ratingPanel.toggleAttribute("inert", ratingPending);
+  }
+
   function showSummary() {
     if (revealStage !== 0) return;
     revealStage = 1;
@@ -642,8 +653,7 @@
     const choices = praisePool.filter((phrase) => phrase !== praise.textContent);
     praise.textContent = choices[Math.floor(Math.random() * choices.length)] || praisePool[0];
     praise.hidden = false;
-    $("#ratingPanel").hidden = false;
-    $("#revealButton").hidden = true;
+    setStudyActionsPending(false);
     $(".rating[data-rating='unknown']").focus({ preventScroll: true });
   }
 
