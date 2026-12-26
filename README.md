@@ -1,12 +1,43 @@
-# manabi_000
+# まなび
 
 **日本語** | [English](README.en.md)
 
-manabi_000 は、既存の `matrix-learning` のマトリックス表示を活かしながら、能動的想起と間隔反復を追加する独立した学習アプリです。
+<p align="center">
+  <img src="docs/images/readme/banner-ja.png" alt="まなび。白い画面で、青とピンク。思い出して、また強くなる。" width="880">
+</p>
+
+白い画面に、青・黒・ピンクの文字。用語を見て意味を思い出し、答えを開いて、また強くなる学習アプリです。黒い画面に青い文字も選べます。
+
+## 画面
+
+基本は、白い画面に青、黒、ピンクの文字です。
+
+<p align="center">
+  <img src="docs/images/readme/ja-home-blue.png" alt="白い画面に青い文字のホーム" width="168">
+  <img src="docs/images/readme/ja-home-black.png" alt="白い画面に黒い文字のホーム" width="168">
+  <img src="docs/images/readme/ja-home-pink.png" alt="白い画面にピンクの文字のホーム" width="168">
+  <img src="docs/images/readme/ja-study-black.png" alt="白い画面に黒い文字の学習画面" width="168">
+  <img src="docs/images/readme/ja-study-pink.png" alt="用語を思い出している学習画面" width="168">
+  <img src="docs/images/readme/ja-answer-pink.png" alt="答えを開いた学習画面" width="168">
+  <img src="docs/images/readme/ja-relax-blue.png" alt="青のリラックス学習" width="168">
+</p>
+
+黒い画面に、青い文字の組み合わせもあります。
+
+<p align="center">
+  <img src="docs/images/readme/ja-home-dark-blue.png" alt="黒い画面に青い文字のホーム" width="168">
+  <img src="docs/images/readme/ja-study-dark-blue.png" alt="黒い画面に青い文字の学習画面" width="168">
+  <img src="docs/images/readme/ja-answer-dark-blue.png" alt="黒い画面で答えを開いた学習画面" width="168">
+  <img src="docs/images/readme/ja-relax-dark-blue.png" alt="黒い画面に青い文字のリラックス学習" width="168">
+</p>
+
+- ホームでは、白い画面の青・黒・ピンクや、黒い画面の青に切り替えられます。
+- 学習では、用語を見て意味を思い出してから、ヒントと説明を開きます。
+- リラックス学習では、カードがゆっくり流れて、用語を眺められます。
 
 ## 公開ページ
 
-**▶ [manabi_000 を開く](https://oouchi1234567890.github.io/manabi_000/)**
+**▶ [まなびを開く](https://oouchi1234567890.github.io/manabi_000/)**
 
 GitHub Pages で公開しています。インストール不要で、パソコンでもスマートフォンでもブラウザから利用できます。
 
@@ -59,6 +90,8 @@ npm test
 
 ## 次の作業
 
-1. 実ブラウザで主要導線とスマートフォン幅を確認する。
+1. Android 実機で、機内モードの学習と履歴保存を確認する。
 2. 履歴のJSON書き出し・読み込みを追加する。
 3. 4択クイズ用データを設計する。
+
+Android のオフラインアプリは `D:\Grok\manabi_000\android` にあり、エミュレータ確認まで済んでいます。手順は [docs/ANDROID.md](docs/ANDROID.md) です。

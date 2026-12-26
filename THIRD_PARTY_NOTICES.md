@@ -10,11 +10,18 @@ This project uses icons from [Lucide](https://lucide.dev/).
 
 The icons are included as SVG files under `docs/icons/` and as inline SVG in `index.html`.
 
-## Google Fonts
+## M PLUS Rounded 1c
 
-`index.html` loads the following fonts through Google Fonts. The font files themselves are not stored in this repository.
+This project includes a modified subset of M PLUS Rounded 1c for the characters used in the app. The outlines are slightly heavier and rounder than the original font.
 
-- M PLUS Rounded 1c
-- Noto Sans JP
+- License: SIL Open Font License 1.1
+- Copyright: Copyright 2016 The Rounded M+ Project Authors.
+- License file: `assets/fonts/OFL-MPLUSRounded1c.txt`
 
-Use of these fonts is subject to the license terms shown for each font on Google Fonts.
+## Noto Sans JP
+
+This project includes a modified subset of Noto Sans JP for the characters used in the app. The outlines are slightly heavier and rounder than the original font.
+
+- License: SIL Open Font License 1.1
+- Copyright: Copyright 2014-2021 Adobe, with Reserved Font Name 'Source'
+- License file: `assets/fonts/OFL-NotoSansJP.txt`

@@ -1,12 +1,43 @@
-# manabi_000
+# Manabi
 
 [日本語](README.md) | **English**
 
-manabi_000 is a standalone study app that keeps the matrix display from the existing `matrix-learning` project and adds active recall and spaced repetition.
+<p align="center">
+  <img src="docs/images/readme/banner-en.png" alt="Manabi. A white screen, blue and pink. Recall it, then grow stronger." width="880">
+</p>
+
+A white screen with blue, black, or pink text. Look at a term, recall the meaning, open the answer, and grow stronger. A black screen with blue text is available too.
+
+## Screens
+
+The usual look is a white screen with blue, black, or pink text.
+
+<p align="center">
+  <img src="docs/images/readme/en-home-blue.png" alt="Home screen with a white background and blue text" width="168">
+  <img src="docs/images/readme/en-home-black.png" alt="Home screen with a white background and black text" width="168">
+  <img src="docs/images/readme/en-home-pink.png" alt="Home screen with a white background and pink text" width="168">
+  <img src="docs/images/readme/en-study-black.png" alt="Study screen with a white background and black text" width="168">
+  <img src="docs/images/readme/en-study-pink.png" alt="Study screen while recalling a term" width="168">
+  <img src="docs/images/readme/en-answer-pink.png" alt="Study screen with the answer open" width="168">
+  <img src="docs/images/readme/en-relax-blue.png" alt="Relax mode with blue text" width="168">
+</p>
+
+A black screen with blue text is also available.
+
+<p align="center">
+  <img src="docs/images/readme/en-home-dark-blue.png" alt="Home screen with a black background and blue text" width="168">
+  <img src="docs/images/readme/en-study-dark-blue.png" alt="Study screen with a black background and blue text" width="168">
+  <img src="docs/images/readme/en-answer-dark-blue.png" alt="Study screen with the answer open on a black background" width="168">
+  <img src="docs/images/readme/en-relax-dark-blue.png" alt="Relax mode with a black background and blue text" width="168">
+</p>
+
+- On the home screen, choose blue, black, or pink text on white, or blue text on black.
+- In study mode, look at a term and recall the meaning before opening the hint and the definition.
+- In relax mode, cards drift by so you can look over the terms.
 
 ## Live site
 
-**▶ [Open manabi_000](https://oouchi1234567890.github.io/manabi_000/)**
+**▶ [Open Manabi](https://oouchi1234567890.github.io/manabi_000/)**
 
 The app is published with GitHub Pages. No installation is required. You can use it in a browser on a computer or a phone.
 
@@ -59,6 +90,8 @@ npm test
 
 ## Next work
 
-1. Check the main flows and phone-width layout in a real browser.
+1. Check study and saved history on a physical Android device in airplane mode.
 2. Add JSON export and import for study history.
 3. Design data for a four-choice quiz.
+
+The offline Android app is at `D:\Grok\manabi_000\android` and has been checked on the emulator. See [docs/ANDROID.md](docs/ANDROID.md).

@@ -435,11 +435,60 @@
     applyRelaxSettings();
   }
 
+  function studyTitleLines(title) {
+    const text = title.firstChild;
+    if (!text) return [];
+    const lines = {};
+    for (let index = 0; index < text.textContent.length; index += 1) {
+      const range = document.createRange();
+      range.setStart(text, index);
+      range.setEnd(text, index + 1);
+      const box = range.getBoundingClientRect();
+      if (!box.width) continue;
+      const key = Math.round(box.top);
+      lines[key] = `${lines[key] || ""}${text.textContent[index]}`;
+    }
+    return Object.values(lines);
+  }
+
+  function fitStudyTerm() {
+    const title = $("#studyTitle");
+    if (!title) return;
+    title.style.removeProperty("font-size");
+    if (studyView.hidden || !title.clientWidth) return;
+    let size = parseFloat(getComputedStyle(title).fontSize);
+    if (!Number.isFinite(size)) return;
+    title.style.fontSize = `${size}px`;
+    const needsFit = () => title.scrollWidth > title.clientWidth + 1
+      || studyTitleLines(title).some((line) => line.trim().length === 1);
+    if (!needsFit()) return;
+    let low = 12;
+    let high = size;
+    let best = 12;
+    while (high - low > 0.4) {
+      const mid = (low + high) / 2;
+      title.style.fontSize = `${mid}px`;
+      if (needsFit()) high = mid;
+      else {
+        best = mid;
+        low = mid;
+      }
+    }
+    title.style.fontSize = `${best}px`;
+    let guard = 0;
+    while (needsFit() && best > 12 && guard < 8) {
+      best = Math.max(12, best - 0.5);
+      title.style.fontSize = `${best}px`;
+      guard += 1;
+    }
+  }
+
   function applyStudyFontSetting(value = appState.settings.studyFont || STUDY_FONT_DEFAULT) {
     const font = Math.min(150, Math.max(25, Number(value) || STUDY_FONT_DEFAULT));
-    $("#studyView").style.setProperty("--study-term-font-size", `${4.7 * font / 100}rem`);
+    $("#studyView").style.setProperty("--study-term-scale", String(font / 100));
     $("#studyFontControl").value = String(font);
     $("#studyFontValue").textContent = `${font}%`;
+    fitStudyTerm();
   }
 
   function showToast(message) {
@@ -591,6 +640,7 @@
     $("#sessionProgressText").textContent = `${sessionIndex + 1} / ${sessionItems.length}`;
     $("#sessionProgressBar").style.width = `${((sessionIndex + 1) / sessionItems.length) * 100}%`;
     $("#previousButton").disabled = sessionIndex === 0;
+    fitStudyTerm();
     const favorite = Boolean(appState.items[item.id]?.favorite);
     const favoriteButton = $("#favoriteButton");
     favoriteButton.textContent = favorite ? "★" : "☆";
@@ -1374,6 +1424,9 @@
       if (button) applyTextColor(button.dataset.textColor);
     });
   });
+
+  window.addEventListener("resize", () => fitStudyTerm());
+  if (document.fonts?.ready) document.fonts.ready.then(() => fitStudyTerm());
 
   language = appState.settings.language === "en" ? "en" : "ja";
   relaxStartIndex = Math.max(0, Number(appState.settings.relax?.offset) || 0);
