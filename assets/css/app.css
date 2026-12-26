@@ -22,7 +22,6 @@
   --panel-to: rgba(10, 25, 17, .92);
   --input-bg: #08150e;
   --progress-bg: #071009;
-  --progress-from: #2ca455;
   --card-border: #3b6b4d;
   --card-glow: rgba(81, 230, 129, .11);
   --favorite-bg: rgba(7, 18, 13, .7);
@@ -195,7 +194,6 @@ html[data-theme="light"] {
   --panel-to: rgba(236, 246, 239, .96);
   --input-bg: #ffffff;
   --progress-bg: #d7e8dc;
-  --progress-from: #2ca455;
   --card-border: #8fb89a;
   --card-glow: rgba(29, 143, 69, .08);
   --favorite-bg: rgba(255, 255, 255, .9);
@@ -415,8 +413,7 @@ select, input { width: 100%; min-height: 46px; padding: .7rem .8rem; color: var(
 .category-row p { margin: 0; white-space: nowrap; }
 .category-row small { color: var(--muted); white-space: nowrap; }
 .progress-track { height: .48rem; overflow: hidden; background: var(--progress-bg); border-radius: 999px; }
-.progress-track span { display: block; width: 0; height: 100%; background: linear-gradient(90deg, var(--progress-from), var(--green)); border-radius: inherit; transition: width .3s ease; }
-.category-progress .progress-track span { background: linear-gradient(90deg, #fff, var(--green)); }
+.progress-track span { display: block; width: 0; height: 100%; background: linear-gradient(90deg, #fff, var(--green)); border-radius: inherit; transition: width .3s ease; }
 
 .study-view { --study-term-font-size: 4.7rem; min-height: calc(100vh - 70px); }
 .study-toolbar { display: grid; grid-template-columns: auto minmax(160px, 420px); justify-content: space-between; gap: 1rem; align-items: center; }
